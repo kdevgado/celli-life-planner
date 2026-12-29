@@ -22,7 +22,12 @@ The earlier prototype was built in the working tree before any feature commits w
 | --- | --- | --- |
 | 8 | `163df41` | Identified where the previous name was also a storage key. Preserved the existing local record, cloud member mapping and photo prefix. Translated only known ownership and worksheet fields on read. Free text, personal notes and captions stay as written. |
 | 9 | `9f23a40` | Changed the personal space, greeting, welcome, initials, owners, shared exercises, monthly actions and paper templates to Elias Valor. Updated the new-project SQL and account guide. Adjusted the narrow phone layout. Added browser checks for a new profile and one populated in the earlier format. |
-| 10 | `docs: index planner milestones and verification results` | Added this record and linked it from the setup guide. |
+| 10 | `f17af80` | Added this record and linked it from the setup guide. |
+
+## First names and surnames
+
+11. In `78d0403`, recorded Eliana Grace and Elias Valor as separate first and last names. The welcome, personal spaces, owner labels and reflection prompts now use Eliana and Elias. The switcher and sheet headers use EG and EV. The cover and footers include both full names. Existing account IDs, storage paths and answer keys remain unchanged.
+12. Updated the setup guide and checked the profile correction with `npm run build` and `npm test`. Verified that the legacy check-in answers still appeared, reviewed the mobile welcome and cover, and confirmed both full names on all 36 pages from the seven PDF exports.
 
 ## Verification
 
