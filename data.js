@@ -1,4 +1,5 @@
 import { get, set } from "idb-keyval";
+import { partner, legacyPartner, updateLabels } from "./people";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const cloud = !!(url || key);
@@ -18,15 +19,29 @@ export const blank = () => ({
   plan: {},
   timer: null,
 });
-export async function read(db, space) {
-  if (!db) return (await get("life:" + space)) || { body: blank(), version: 0 };
-  const { data, error } = await db
-    .from("planners")
-    .select("body,version")
-    .eq("space", space)
-    .single();
-  if (error) throw error;
-  return data;
+export async function read(db, space, account) {
+  // Existing installations keep their original row and album prefix.
+  let storageSpace = space;
+  let row;
+  if (db) {
+    if (space === partner && account === legacyPartner) storageSpace = account;
+    const { data, error } = await db
+      .from("planners")
+      .select("body,version")
+      .eq("space", storageSpace)
+      .single();
+    if (error) throw error;
+    row = data;
+  } else {
+    row = await get("life:" + space);
+    if (!row && space === partner) {
+      row = await get("life:" + legacyPartner);
+      if (row) storageSpace = legacyPartner;
+    }
+    row ??= { body: blank(), version: 0 };
+  }
+  updateLabels(row.body);
+  return { ...row, storageSpace };
 }
 export async function save(db, space, body, version) {
   const row = { body, version: version + 1 };
