@@ -1,3 +1,4 @@
+import { partner } from "./people";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Camera, Printer, Check } from "lucide-react";
 import {
@@ -67,7 +68,7 @@ function Sheet({ page, title, tab, hint, children, layout }) {
         ) : (
           <>
             <div className="folio-top">
-              <b>E &amp; K  /  2027</b>
+              <b>E &amp; EV  /  2027</b>
               {tabs.map((t) => (
                 <span key={t} className={t === tab ? "here" : ""}>
                   {t}
@@ -81,7 +82,7 @@ function Sheet({ page, title, tab, hint, children, layout }) {
             </div>
             <div className="sheet-body">{children}</div>
             <div className="folio-bottom">
-              <b>Eliana &amp; Kairus  /  2027 relationship master plan</b>
+              <b>Eliana &amp; {partner}  /  2027 relationship master plan</b>
               <b>{two(page)}</b>
             </div>
           </>
@@ -269,7 +270,7 @@ function Workbook({ data, day, monday, db, Photo, filter, blank }) {
                 <br />
                 master plan
               </h2>
-              <em>Eliana &amp; Kairus</em>
+              <em>Eliana &amp; {partner}</em>
               <p>
                 Rooted in God. Growing in friendship.
                 <br />

@@ -218,7 +218,11 @@ header,
   display: grid;
   place-items: center;
 }
+.sage .hero h1 {
+  text-wrap: balance;
+}
 .switch button:nth-child(2) i {
+  font-size: 13px;
   background: #dfeade;
   color: #435e4b;
 }
@@ -692,6 +696,14 @@ dialog form header {
   }
   header {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 365px) {
+  .switch button {
+    padding-inline: 7px;
+  }
+  .switch i {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

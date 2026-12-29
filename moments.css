@@ -75,7 +75,7 @@ dialog.welcome {
   animation: floater 0.72s 0.12s both;
 }
 #greeting {
-  font: 600 clamp(38px, 9.3vw, 109px)/1.16 var(--serif);
+  font: 600 clamp(32px, 10vw, 109px)/1.16 var(--serif);
   letter-spacing: -0.04em;
   margin: 0.11em 0 0.23em;
   animation: floater 0.78s 0.32s both;

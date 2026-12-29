@@ -1,6 +1,6 @@
 # Our Life 2027
 
-Eliana and Kairus share Us. Each personal planner has its own calendar, vision board, journal and tasks. To share an item intentionally, create it in Us. The planner starts blank and uses the device's local date. Outside 2027 it opens on 4 January 2027.
+Eliana and Elias Valor share Us. Each personal planner has its own calendar, vision board, journal and tasks. To share an item intentionally, create it in Us. The planner starts blank and uses the device's local date. Outside 2027 it opens on 4 January 2027.
 
 ## Local review
 
@@ -23,7 +23,7 @@ Open the local URL Vite prints. The original empty start.py remains untouched. I
 - Write saves daily prompts and a Monday-based weekly review. Shared check-ins use the selected month. Photos are resized to 1400 pixels on the longest edge and stored as JPEG. Keep originals separately.
 - In Us, mark moments in This week together. They reset at the start of each Monday-based week, and you can revisit them by changing the date. Another cycles through date ideas. Plan date opens an event you can change before saving.
 - Add photos and notes in Memories. The shared overview shows the selected month’s photos and captions. Use Master plan → Photos for our plan to choose shared memory photos for the cover, vision board and year in review.
-- In Master plan, expand a prompt group to read the saved responses or use its pencil to write. Eliana and Kairus columns on the shared pages contain only text entered in Us. The year-end questions are in Year in review.
+- In Master plan, expand a prompt group to read the saved responses or use its pencil to write. Eliana and Elias Valor columns on the shared pages contain only text entered in Us. The year-end questions are in Year in review.
 
 ## Print your relationship planner
 
@@ -35,10 +35,12 @@ The base workbook uses 13 sheets at 297 × 210 mm. Six months fit on each memory
 
 ## Optional account setup
 
-Use a fresh Supabase project. Test with disposable accounts and sample records first. The SQL assumes an empty project without existing permissive policies. Follow the [Supabase key guide](https://supabase.com/docs/guides/getting-started/api-keys), [row security guide](https://supabase.com/docs/guides/database/postgres/row-level-security) and [storage policy guide](https://supabase.com/docs/guides/storage/security/access-control).
+Existing installations keep the second member’s original database row, local storage key and album paths. The planner displays Elias Valor and recognises existing task and goal owners, relationship answers and check-ins. Keep the same browser profile and local address to reach local entries. For older Supabase projects use the stored member name in the SQL checks below and leave existing identifiers unchanged. Never rerun setup.sql against a populated database.
+
+For a new installation use a fresh Supabase project. Test with disposable accounts and sample records first. The SQL assumes an empty project without existing permissive policies. Follow the [Supabase key guide](https://supabase.com/docs/guides/getting-started/api-keys), [row security guide](https://supabase.com/docs/guides/database/postgres/row-level-security) and [storage policy guide](https://supabase.com/docs/guides/storage/security/access-control).
 
 1. In Supabase Authentication enable email/password. Disable public sign-ups. In Users use Add user → Create new user twice, once per email. Each person should enter a unique password privately. Confirm both addresses through the admin flow after checking ownership. Record the two user UUIDs. The current app has password sign-in only. Account creation and recovery require the project administrator.
-2. In SQL Editor paste setup.sql. Replace ELIANA_UUID and KAIRUS_UUID with the matching UUIDs, retaining the quotes. Run once. Verify both members, the three planners and the private albums bucket. Ensure the Data API is enabled for public.
+2. In SQL Editor paste setup.sql. Replace ELIANA_UUID and ELIAS_VALOR_UUID with the matching UUIDs, retaining the quotes. Run once. Verify both members, the three planners and the private albums bucket. Ensure the Data API is enabled for public.
 3. Copy the Project URL and publishable key from Connect or project settings into an untracked .env.local in the project root.
 
 ```dotenv
@@ -52,24 +54,24 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME
 
 ### Two-account acceptance checks
 
-- In separate profiles create distinct private tasks, journal markers and vision photos. Verify both after reload. Add a shared goal, event and memory photo as Eliana. Check that Kairus can see and edit them. Verify the changes back in Eliana's browser. Confirm the shared PDF contains neither journal marker.
-- Verify enforcement independently of the UI. In Supabase SQL Editor run the following as a single transaction with the first account UUID substituted. Repeat for the second account, swapping Eliana and Kairus. Expect exactly the signed-in name plus Us, no rows from the attempted update and no partner photo paths. Make sure the partner has uploaded a photo before testing.
+- In separate profiles create distinct private tasks, journal markers and vision photos. Verify both after reload. Add a shared goal, event and memory photo as Eliana. Check that Elias Valor can see and edit them. Verify the changes back in Eliana's browser. Confirm the shared PDF contains neither journal marker.
+- Verify enforcement independently of the UI. In Supabase SQL Editor run the following as a single transaction with the first account UUID substituted. Repeat for the second account, swapping Eliana and Elias Valor. Expect exactly the signed-in name plus Us, no rows from the attempted update and no partner photo paths. Make sure the partner has uploaded a photo before testing.
 
 ```sql
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','ELIANA_UUID',true);
 select space from public.planners;
-update public.planners set version=version+1 where space='Kairus' returning space;
-select name from storage.objects where bucket_id='albums' and name like 'Kairus/%';
+update public.planners set version=version+1 where space='Elias Valor' returning space;
+select name from storage.objects where bucket_id='albums' and name like 'Elias Valor/%';
 rollback;
 ```
 
 - In each account use the Storage API with that user's session to check download of the partner's known private photo path is denied. Verify upload to the partner folder fails. Sign out and check no planner opens. Do not release if any check fails.
 
-### For Kairus
+### For Elias Valor
 
-Once the approved hosted version is configured, open the site on your own device. Sign in with your own registered email and password. If you see Local demo, stop before entering private information. Choose Kairus for private entries or Us to share. Sign out on shared devices. No Netlify or Supabase dashboard access is needed.
+Once the approved hosted version is configured, open the site on your own device. Sign in with your own registered email and password. If you see Local demo, stop before entering private information. Choose Elias Valor for private entries or Us to share. Sign out on shared devices. No Netlify or Supabase dashboard access is needed.
 
 ## Build and release
 

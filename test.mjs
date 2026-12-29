@@ -1,3 +1,4 @@
+import { legacyPartner } from "./people.js";
 import { preview } from "vite";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -41,7 +42,12 @@ try {
   await click("Add a priority");
   await fill("Title", "Morning walk");
   await save();
-  await p.getByRole("checkbox", { name: "Morning walk" }).check();
+  // Controlled checkboxes reflect the persisted value after the async save.
+  async function complete(box) {
+    await box.click();
+    await box.and(p.locator(":checked")).waitFor();
+  }
+  await complete(p.getByRole("checkbox", { name: "Morning walk" }));
   await fill("Quick task", "Read");
   await click("Save quick task");
   await click("Prayer 2027-01-04");
@@ -86,8 +92,22 @@ try {
   await save();
   await see("SECRET JOURNAL");
   await p.setViewportSize({ width: 1440, height: 950 });
-  await click("Kairus");
+  await click("Elias Valor");
   await see("My day");
+  assert.match(await p.locator("h1").innerText(), /Elias Valor/);
+  await fill("Quick task", "EV personal");
+  await click("Save quick task");
+  await see("EV personal");
+  await p.setViewportSize({ width: 320, height: 844 });
+  assert(
+    await p.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        document.querySelector(".switch").offsetTop < 50,
+    ),
+  );
+  await p.screenshot({ path: "review/elias-mobile.png" });
+  await p.setViewportSize({ width: 1440, height: 950 });
   assert(!(await p.getByText("Morning walk").count()));
   await click("Us");
   await see("Our day");
@@ -102,11 +122,14 @@ try {
   await click("Goals");
   await click("Add a goal");
   await fill("Title", "Garden");
+  await p
+    .getByRole("combobox", { name: "Owner", exact: true })
+    .selectOption("Elias Valor");
   await fill("Action 1", "Plant three herbs");
   await fill("Why it matters", "Fresh herbs for dinner");
   await fill("Q1 milestone", "Buy pots");
   await save();
-  await p.getByRole("checkbox").check();
+  await complete(p.getByRole("checkbox"));
   await click("Edit goal");
   await fill("Title", "Our garden");
   await save();
@@ -140,6 +163,13 @@ try {
   await p.locator("img").first().waitFor();
   await click("Print / Export");
   await see("Our garden");
+  const paper = await p.locator(".paper").innerText();
+  assert(
+    !paper.includes("EV personal") &&
+      !paper.toLowerCase().includes(legacyPartner.toLowerCase()),
+  );
+  assert(paper.includes("Eliana & Elias Valor"));
+  assert((await p.locator(".goals-page").innerText()).includes("Elias Valor"));
   await p.locator(".paper img").first().waitFor();
   assert.equal(await p.locator(".paper img").count(), 3);
   assert.equal(
@@ -342,6 +372,10 @@ try {
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.reload();
   await p.locator(".welcome[open]").waitFor();
+  assert.equal(
+    await p.locator("#greeting").innerText(),
+    "Eliana & Elias Valor",
+  );
   await p.waitForTimeout(1800);
   await p.screenshot({ path: "review/welcome.png" });
   await p.locator(".welcome").waitFor({ state: "detached" });
@@ -354,6 +388,143 @@ try {
   await p.screenshot({ path: "review/welcome-mobile.png" });
   await p.keyboard.press("Escape");
   await p.locator(".welcome").waitFor({ state: "detached" });
+  // Simulate an earlier install in a disposable profile. Reopen it after saving
+  // to check that old album paths, owner labels and shared prompts survive.
+  const old = await browser.newPage({ reducedMotion: "reduce" });
+  old.setDefaultTimeout(5000);
+  old.on("pageerror", (e) => errors.push(e.message));
+  await old.goto(server.resolvedUrls.local[0]);
+  await old.getByText("My day", { exact: true }).waitFor();
+  await old.evaluate(async (former) => {
+    const db = await new Promise((resolve) => {
+      const request = indexedDB.open("keyval-store");
+      request.onsuccess = () => resolve(request.result);
+    });
+    const tx = db.transaction("keyval", "readwrite");
+    const store = tx.objectStore("keyval");
+    const empty = {
+      events: [],
+      tasks: [],
+      goals: [],
+      notes: {},
+      days: {},
+      photos: [],
+      plan: {},
+    };
+    const date = "2027-01-04";
+    const path = former + "/vision.png";
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    store.put(
+      new Blob(
+        [
+          Uint8Array.from(atob(canvas.toDataURL().split(",")[1]), (c) =>
+            c.charCodeAt(0),
+          ),
+        ],
+        { type: "image/png" },
+      ),
+      path,
+    );
+    store.put(
+      {
+        version: 4,
+        body: {
+          ...empty,
+          photos: [{ id: "v", date, path, title: "Vision" }],
+          notes: { [date]: { Gratitude: "Original words by " + former } },
+        },
+      },
+      "life:" + former,
+    );
+    store.put(
+      {
+        version: 2,
+        body: {
+          ...empty,
+          plan: {
+            [former + "’s word"]: "Patience",
+            [former + " chooses"]: "Listen",
+          },
+          notes: {
+            "2027-01": { [former + "’s next action"]: "Walk together" },
+          },
+          tasks: [
+            {
+              id: "t",
+              date,
+              title: "Water seedlings",
+              owner: former,
+              star: true,
+              done: false,
+            },
+          ],
+          goals: [
+            {
+              id: "g",
+              date,
+              title: "Learn",
+              period: "Annual",
+              owner: former,
+              steps: [],
+              actions: [{ title: "Read", done: false }],
+            },
+          ],
+        },
+      },
+      "life:Us",
+    );
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = reject;
+    });
+    db.close();
+  }, legacyPartner);
+  const press = (label) =>
+    old.getByRole("button", { name: label, exact: true }).click();
+  await old.getByLabel("Planner date").fill("2027-01-04");
+  await press("Elias Valor");
+  await press("Journal");
+  await old
+    .getByText("Original words by " + legacyPartner, { exact: true })
+    .waitFor();
+  await press("Overview");
+  await press("Add glass");
+  await old.getByText("1 / 8 glasses", { exact: true }).waitFor();
+  await old.reload();
+  await old.getByLabel("Planner date").fill("2027-01-04");
+  await press("Elias Valor");
+  await old.getByText("1 / 8 glasses", { exact: true }).waitFor();
+  await press("Vision");
+  await old.locator(".memory img").waitFor();
+  await press("Us");
+  await old
+    .locator(".line button")
+    .filter({ hasText: "Water seedlings" })
+    .click();
+  assert.equal(
+    await old
+      .getByRole("combobox", { name: "Owner", exact: true })
+      .inputValue(),
+    "Elias Valor",
+  );
+  await press("Save");
+  await old.locator("dialog").waitFor({ state: "detached" });
+  await press("Print / Export");
+  await old.locator(".paper").waitFor();
+  const restored = await old.locator(".paper").innerText();
+  for (const label of [
+    "Patience",
+    "Listen",
+    "Walk together",
+    "Eliana & Elias Valor",
+  ])
+    assert(restored.includes(label), label);
+  assert(!restored.includes(legacyPartner));
+  assert(
+    (await old.locator(".goals-page").innerText()).includes("Elias Valor"),
+  );
+  await old.close();
   assert.deepEqual(errors, []);
   console.log("Passed");
 } finally {

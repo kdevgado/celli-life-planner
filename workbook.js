@@ -1,3 +1,4 @@
+import { partner } from "./people";
 // Keys are stable storage names. Both the on-screen editors and the printed
 // worksheets use these definitions, including for older planner records.
 export const rituals = [
@@ -38,11 +39,11 @@ export const team = [
     ["Release", "One thing we can release"],
   ],
   [
-    "Kairus",
-    ["Kairus’s word", "My word for 2027"],
-    ["Kairus’s priorities", "My personal priorities"],
-    ["Kairus’s growth", "How I hope to grow"],
-    ["Kairus’s appreciation", "What I appreciate about us"],
+    partner,
+    [partner + "’s word", "My word for 2027"],
+    [partner + "’s priorities", "My personal priorities"],
+    [partner + "’s growth", "How I hope to grow"],
+    [partner + "’s appreciation", "What I appreciate about us"],
   ],
 ];
 export const ordinary = [
@@ -76,7 +77,7 @@ export const repair = [
   [
     "Our individual commitments",
     ["Eliana chooses", "Eliana chooses"],
-    ["Kairus chooses", "Kairus chooses"],
+    [partner + " chooses", partner + " chooses"],
   ],
 ];
 export const future = ["Home", "Finances", "Family"].map((name) => [
@@ -99,7 +100,7 @@ export const reflection = [
   [
     "Choose",
     ["Eliana’s next action", "Eliana’s next action"],
-    ["Kairus’s next action", "Kairus’s next action"],
+    [partner + "’s next action", partner + "’s next action"],
   ],
   [
     "Our next month",

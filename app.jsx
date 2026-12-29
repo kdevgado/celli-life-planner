@@ -58,7 +58,8 @@ import {
   pct as rate,
 } from "./workbook";
 import PrintBook from "./PrintBook";
-const spaces = ["Eliana", "Kairus", "Us"],
+import { partner, displayName } from "./people";
+const spaces = ["Eliana", partner, "Us"],
   habits = ["Prayer", "Movement", "Reading", "Hydration"],
   icons = [Flame, Footprints, BookOpen, Droplets];
 
@@ -295,7 +296,8 @@ function Popup({ close, children }) {
     </dialog>
   );
 }
-function Planner({ user, db }) {
+function Planner({ user: account, db }) {
+  const user = displayName(account);
   const demo = user === "demo";
   const [space, switchTo] = useState(demo ? "Eliana" : user),
     [page, go] = useState("Overview"),
@@ -337,7 +339,7 @@ function Planner({ user, db }) {
     let live = true;
     async function sync() {
       try {
-        const next = await read(db, space);
+        const next = await read(db, space, account);
         if (live) {
           load((previous) =>
             !previous || previous.version < next.version ? next : previous,
@@ -357,7 +359,7 @@ function Planner({ user, db }) {
       clearInterval(interval);
       window.removeEventListener("focus", sync);
     };
-  }, [space, db, busy, modal, refresh]);
+  }, [space, db, account, busy, modal, refresh]);
   function navigate(p, s = space) {
     if (busy) return;
     if (s !== space) {
@@ -379,11 +381,11 @@ function Planner({ user, db }) {
         ...d,
         ...(typeof patch === "function" ? await patch() : patch),
       };
-      await save(db, space, body, row.version);
+      await save(db, row.storageSpace, body, row.version);
       if (body.photos !== d.photos) {
         const removed = d.photos.filter(
           (x) =>
-            x.path?.startsWith(space + "/") &&
+            x.path?.startsWith(row.storageSpace + "/") &&
             !body.photos.some((y) => y.path === x.path),
         );
         for (const x of removed) {
@@ -401,7 +403,7 @@ function Planner({ user, db }) {
           }
         }
       }
-      load({ body, version: row.version + 1 });
+      load({ ...row, body, version: row.version + 1 });
       open(null);
     } catch (e) {
       warn(e.message);
@@ -935,7 +937,9 @@ function Planner({ user, db }) {
               key={x.id}
               onClick={() => edit("photos", x)}
             >
-              {x.path && <Photo key={x.path} item={x} space={space} db={db} />}
+              {x.path && (
+                <Photo key={x.path} item={x} space={row.storageSpace} db={db} />
+              )}
               <small>
                 {fmt(x.date)} {x.star && "✦ Milestone"}
               </small>
@@ -1070,7 +1074,7 @@ function Planner({ user, db }) {
                         db={db}
                         item={selected}
                         key={selected.path}
-                        space={space}
+                        space={row.storageSpace}
                       />
                     )}
                   </div>
@@ -1151,7 +1155,9 @@ function Planner({ user, db }) {
                 items={d.photos
                   .filter((x) => date(x.date).getMonth() === month)
                   .sort((a, b) => b.date.localeCompare(a.date))}
-                photo={(item) => <Photo db={db} item={item} space={space} />}
+                photo={(item) => (
+                  <Photo db={db} item={item} space={row.storageSpace} />
+                )}
                 album={() => navigate("Memories")}
               />
             </Card>
@@ -1246,7 +1252,7 @@ function Planner({ user, db }) {
     </div>
   );
   return (
-    <div className={shared ? "shared" : space === "Kairus" ? "sage" : ""}>
+    <div className={shared ? "shared" : space === partner ? "sage" : ""}>
       {welcome && <Welcome dismiss={dismissWelcome} />}
       <aside className={menu ? "show" : ""}>
         <div className="brand">
@@ -1311,7 +1317,11 @@ function Planner({ user, db }) {
                   aria-pressed={s === space}
                   onClick={() => navigate("Overview", s)}
                 >
-                  {s === "Us" ? <Heart /> : <i aria-hidden="true">{s[0]}</i>}
+                  {s === "Us" ? (
+                    <Heart />
+                  ) : (
+                    <i aria-hidden="true">{s === partner ? "EV" : s[0]}</i>
+                  )}
                   {s}
                 </button>
               ))}
@@ -1379,7 +1389,7 @@ function Planner({ user, db }) {
                 commit,
                 busy,
                 db,
-                space,
+                space: row.storageSpace,
                 categories,
                 prompts,
                 noteKey,
@@ -1568,7 +1578,7 @@ function Editor({
               <label>
                 Owner
                 <select name="owner" defaultValue={x.owner}>
-                  {["Together", "Eliana", "Kairus"].map((s) => (
+                  {["Together", "Eliana", partner].map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>

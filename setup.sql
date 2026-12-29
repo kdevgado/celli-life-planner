@@ -1,9 +1,9 @@
 -- Run once in a fresh Supabase project after replacing both UUIDs.
 create table public.members (
  id uuid primary key references auth.users on delete cascade,
- name text unique not null check(name in ('Eliana','Kairus'))
+ name text unique not null check(name in ('Eliana','Elias Valor'))
 );
-insert into public.members values ('ELIANA_UUID','Eliana'),('KAIRUS_UUID','Kairus');
+insert into public.members values ('ELIANA_UUID','Eliana'),('ELIAS_VALOR_UUID','Elias Valor');
 alter table public.members enable row level security;
 revoke all on public.members from anon, authenticated;
 grant select on public.members to authenticated;
@@ -14,7 +14,7 @@ create table public.planners (
  body jsonb not null default '{"tasks":[],"events":[],"goals":[],"photos":[],"notes":{},"days":{},"plan":{},"timer":null}',
  version bigint not null default 0
 );
-insert into public.planners(space) values ('Eliana'),('Kairus'),('Us');
+insert into public.planners(space) values ('Eliana'),('Elias Valor'),('Us');
 alter table public.planners enable row level security;
 revoke all on public.planners from anon, authenticated;
 grant select, update(body,version) on public.planners to authenticated;
