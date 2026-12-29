@@ -1,6 +1,6 @@
 # Our Life 2027 development history
 
-All changes are local to `prototype/our-life-2027`. The only commit on `main` at inspection was `f2d3e1a`, which contained an empty `start.py`. It remains untouched.
+The planner was developed on `prototype/our-life-2027`. The only commit on `main` at inspection was `f2d3e1a`, which contained an empty `start.py`. It remains untouched.
 
 The earlier prototype was built in the working tree before any feature commits were made. The first seven commits below record that work retrospectively, grouped by feature. They use the actual commit times. The app becomes runnable once the entry point and dashboard are integrated in `b038268`.
 
@@ -34,6 +34,10 @@ The earlier prototype was built in the working tree before any feature commits w
 1. Ran `npm run build` and `npm test` against the local demo. Chrome exercised creating and editing records, photo uploads, closing and reopening the planner, dashboard motion, the print dialog entry point and reduced motion. Automated accessibility checks reported no violations in the scanned views.
 2. Verified that a previously saved partner record could still display an old photo, save a hydration change, reload and show the original journal wording. Checked owner selection and restored shared answers in the workbook. The tests use temporary profiles and sample entries.
 3. Reviewed the narrow phone dashboard, mobile welcome and print cover. Generated seven PDF files containing 36 A4 landscape pages in total. Independently checked the PDF text and dimensions with PDFium. The blank and populated workbooks each had 13 pages, Memories had two, the overflow case had five and three individual exports each had one. Every page showed Elias Valor. Private test entries were absent.
-4. Kept generated screenshots and PDFs in the ignored `review/` folder. No live site, remote branch, account, cloud table or storage bucket was modified. Testing on a physical printer and verification with two live Supabase accounts remain outstanding.
+4. Kept generated screenshots and PDFs in the ignored `review/` folder. The prototype checks ran locally before release approval. Testing on a physical printer and verification with two live Supabase accounts remain outstanding.
+
+## First production release
+
+13. After approval, rebuilt and tested `f228176`. Confirmed the existing [Netlify site](https://cute-faloodeh-0698c2.netlify.app/) pointed to this repository and its last published commit was `f2d3e1a` on `main`. The Netlify CLI was signed out, so the release uses the site's GitHub integration. Netlify runs `npm run build` and publishes `dist`. The reviewed build uses browser-local storage. It contains no saved planner entries. Keep sensitive data out of the demo until separate accounts have been configured and verified.
 
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
