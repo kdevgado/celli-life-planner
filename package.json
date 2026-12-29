@@ -1,0 +1,25 @@
+{
+  "name": "our-life-2027",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.562.0",
+    "@supabase/supabase-js": "^2.89.0",
+    "idb-keyval": "^6.2.2",
+    "@fontsource/dm-sans": "^5.2.0",
+    "@fontsource/cormorant-garamond": "^5.2.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0",
+    "playwright-core": "^1.57.0",
+    "axe-core": "^4.11.0",
+    "prettier": "^3.7.0"
+  }
+}
