@@ -54,12 +54,13 @@ import {
   exercises,
   pictures,
   monthPrompts,
+  promptLabel,
   monthNames as months,
   pct as rate,
 } from "./workbook";
 import PrintBook from "./PrintBook";
-import { partner, displayName } from "./people";
-const spaces = ["Eliana", partner, "Us"],
+import { partner, accountKey, profiles, firstName, eliana } from "./people";
+const spaces = [eliana.id, partner, "Us"],
   habits = ["Prayer", "Movement", "Reading", "Hydration"],
   icons = [Flame, Footprints, BookOpen, Droplets];
 
@@ -297,9 +298,9 @@ function Popup({ close, children }) {
   );
 }
 function Planner({ user: account, db }) {
-  const user = displayName(account);
+  const user = accountKey(account);
   const demo = user === "demo";
-  const [space, switchTo] = useState(demo ? "Eliana" : user),
+  const [space, switchTo] = useState(demo ? eliana.id : user),
     [page, go] = useState("Overview"),
     [day, pick] = useState(current),
     [row, load] = useState(null),
@@ -496,7 +497,7 @@ function Planner({ user: account, db }) {
           onClick={() => edit("tasks", t)}
         >
           {t.title}
-          {shared && <small>{t.owner}</small>}
+          {shared && <small>{firstName(t.owner)}</small>}
         </button>
         {t.star && (
           <span className="star" aria-label="Priority">
@@ -823,7 +824,7 @@ function Planner({ user: account, db }) {
           }
         >
           <small>
-            {shared && g.owner + " · "}
+            {shared && firstName(g.owner) + " · "}
             {g.period} · Due {fmt(g.date)} ·{" "}
             {rate(g.actions.map((a) => a.done))}%
           </small>
@@ -987,7 +988,7 @@ function Planner({ user: account, db }) {
       {shared && monthNav}
       {prompts.map((p) => (
         <div key={p}>
-          <b>{p}</b>
+          <b>{promptLabel(p)}</b>
           <p>{d.notes[noteKey]?.[p] || "—"}</p>
         </div>
       ))}
@@ -1221,7 +1222,7 @@ function Planner({ user: account, db }) {
           ? "Good afternoon"
           : "Good evening") +
       ", " +
-      space;
+      firstName(space);
   const datePicker = (
     <div className="date">
       {day !== current() && inside(iso(new Date())) && (
@@ -1259,7 +1260,7 @@ function Planner({ user: account, db }) {
           <Leaf />
           Our Life <small>2 0 2 7</small>
         </div>
-        <small>{shared ? "Together" : space + "’s space"}</small>
+        <small>{shared ? "Together" : firstName(space) + "’s space"}</small>
         <nav>
           {Object.entries(nav).map(([p, Icon]) => (
             <button
@@ -1314,15 +1315,16 @@ function Planner({ user: account, db }) {
               .map((s) => (
                 <button
                   key={s}
+                  title={profiles[s]?.fullName}
                   aria-pressed={s === space}
                   onClick={() => navigate("Overview", s)}
                 >
                   {s === "Us" ? (
                     <Heart />
                   ) : (
-                    <i aria-hidden="true">{s === partner ? "EV" : s[0]}</i>
+                    <i aria-hidden="true">{profiles[s].initials}</i>
                   )}
-                  {s}
+                  {firstName(s)}
                 </button>
               ))}
           </div>
@@ -1331,7 +1333,7 @@ function Planner({ user: account, db }) {
               ? "Saving…"
               : demo
                 ? "Local demo · All spaces visible on this browser"
-                : "Signed in · " + user}
+                : "Signed in · " + firstName(user)}
           </small>
         </div>
         {!modal && msg}
@@ -1346,7 +1348,7 @@ function Planner({ user: account, db }) {
                       month: "long",
                       year: "numeric",
                     })
-                  : space + " / 2027"}
+                  : firstName(space) + " / 2027"}
               </small>
               <h1>{home ? greeting : page}</h1>
               {home && (
@@ -1544,7 +1546,7 @@ function Editor({
         ) : fields ? (
           fields.map((f) => (
             <label key={f}>
-              {f}
+              {promptLabel(f)}
               <textarea
                 name={f}
                 defaultValue={
@@ -1578,8 +1580,10 @@ function Editor({
               <label>
                 Owner
                 <select name="owner" defaultValue={x.owner}>
-                  {["Together", "Eliana", partner].map((s) => (
-                    <option key={s}>{s}</option>
+                  {["Together", eliana.id, partner].map((s) => (
+                    <option key={s} value={s}>
+                      {firstName(s)}
+                    </option>
                   ))}
                 </select>
               </label>

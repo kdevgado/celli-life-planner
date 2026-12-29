@@ -92,9 +92,17 @@ try {
   await save();
   await see("SECRET JOURNAL");
   await p.setViewportSize({ width: 1440, height: 950 });
-  await click("Elias Valor");
+  for (const [name, full, initials] of [
+    ["Eliana", "Eliana Grace", "EG"],
+    ["Elias", "Elias Valor", "EV"],
+  ]) {
+    const button = p.getByRole("button", { name, exact: true });
+    assert.equal(await button.getAttribute("title"), full);
+    assert.equal(await button.locator("i").textContent(), initials);
+  }
+  await click("Elias");
   await see("My day");
-  assert.match(await p.locator("h1").innerText(), /Elias Valor/);
+  assert.match(await p.locator("h1").innerText(), /Elias$/);
   await fill("Quick task", "EV personal");
   await click("Save quick task");
   await see("EV personal");
@@ -124,7 +132,7 @@ try {
   await fill("Title", "Garden");
   await p
     .getByRole("combobox", { name: "Owner", exact: true })
-    .selectOption("Elias Valor");
+    .selectOption({ label: "Elias" });
   await fill("Action 1", "Plant three herbs");
   await fill("Why it matters", "Fresh herbs for dinner");
   await fill("Q1 milestone", "Buy pots");
@@ -168,8 +176,12 @@ try {
     !paper.includes("EV personal") &&
       !paper.toLowerCase().includes(legacyPartner.toLowerCase()),
   );
-  assert(paper.includes("Eliana & Elias Valor"));
-  assert((await p.locator(".goals-page").innerText()).includes("Elias Valor"));
+  assert(paper.includes("Eliana Grace & Elias Valor"));
+  assert(paper.includes("EG & EV"));
+  assert(!paper.includes("ELIAS VALOR’S NEXT ACTION"));
+  assert(
+    (await p.locator(".goals-page .sheet-body").innerText()).includes("Elias"),
+  );
   await p.locator(".paper img").first().waitFor();
   assert.equal(await p.locator(".paper img").count(), 3);
   assert.equal(
@@ -314,8 +326,11 @@ try {
   await click("Check-in");
   await click("Write");
   await fill("Appreciations", "Kindness");
+  await fill("Eliana’s next action", "Choose a date");
+  await fill("Elias’s next action", "Pick the music");
   await save();
   await see("Kindness");
+  await see("Pick the music");
   await click("Roadmap");
   await click("Edit Q1");
   await fill("Q1", "Summer");
@@ -372,10 +387,7 @@ try {
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.reload();
   await p.locator(".welcome[open]").waitFor();
-  assert.equal(
-    await p.locator("#greeting").innerText(),
-    "Eliana & Elias Valor",
-  );
+  assert.equal(await p.locator("#greeting").innerText(), "Eliana & Elias");
   await p.waitForTimeout(1800);
   await p.screenshot({ path: "review/welcome.png" });
   await p.locator(".welcome").waitFor({ state: "detached" });
@@ -483,7 +495,7 @@ try {
   const press = (label) =>
     old.getByRole("button", { name: label, exact: true }).click();
   await old.getByLabel("Planner date").fill("2027-01-04");
-  await press("Elias Valor");
+  await press("Elias");
   await press("Journal");
   await old
     .getByText("Original words by " + legacyPartner, { exact: true })
@@ -493,7 +505,7 @@ try {
   await old.getByText("1 / 8 glasses", { exact: true }).waitFor();
   await old.reload();
   await old.getByLabel("Planner date").fill("2027-01-04");
-  await press("Elias Valor");
+  await press("Elias");
   await old.getByText("1 / 8 glasses", { exact: true }).waitFor();
   await press("Vision");
   await old.locator(".memory img").waitFor();
@@ -510,6 +522,9 @@ try {
   );
   await press("Save");
   await old.locator("dialog").waitFor({ state: "detached" });
+  await press("Check-in");
+  await old.getByText("Elias’s next action", { exact: true }).waitFor();
+  await old.getByText("Walk together", { exact: true }).waitFor();
   await press("Print / Export");
   await old.locator(".paper").waitFor();
   const restored = await old.locator(".paper").innerText();
@@ -517,12 +532,14 @@ try {
     "Patience",
     "Listen",
     "Walk together",
-    "Eliana & Elias Valor",
+    "Eliana Grace & Elias Valor",
   ])
     assert(restored.includes(label), label);
   assert(!restored.includes(legacyPartner));
   assert(
-    (await old.locator(".goals-page").innerText()).includes("Elias Valor"),
+    (await old.locator(".goals-page .sheet-body").innerText()).includes(
+      "Elias",
+    ),
   );
   await old.close();
   assert.deepEqual(errors, []);

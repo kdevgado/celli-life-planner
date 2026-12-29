@@ -1,4 +1,4 @@
-import { partner } from "./people";
+import { eliana, elias, partner } from "./people";
 // Keys are stable storage names. Both the on-screen editors and the printed
 // worksheets use these definitions, including for older planner records.
 export const rituals = [
@@ -25,7 +25,7 @@ export const pictures = [
 ];
 export const team = [
   [
-    "Eliana",
+    eliana.firstName,
     ["Eliana’s word", "My word for 2027"],
     ["Eliana’s priorities", "My personal priorities"],
     ["Eliana’s growth", "How I hope to grow"],
@@ -39,7 +39,7 @@ export const team = [
     ["Release", "One thing we can release"],
   ],
   [
-    partner,
+    elias.firstName,
     [partner + "’s word", "My word for 2027"],
     [partner + "’s priorities", "My personal priorities"],
     [partner + "’s growth", "How I hope to grow"],
@@ -77,7 +77,7 @@ export const repair = [
   [
     "Our individual commitments",
     ["Eliana chooses", "Eliana chooses"],
-    [partner + " chooses", partner + " chooses"],
+    [partner + " chooses", elias.firstName + " chooses"],
   ],
 ];
 export const future = ["Home", "Finances", "Family"].map((name) => [
@@ -100,7 +100,7 @@ export const reflection = [
   [
     "Choose",
     ["Eliana’s next action", "Eliana’s next action"],
-    [partner + "’s next action", partner + "’s next action"],
+    [partner + "’s next action", elias.firstName + "’s next action"],
   ],
   [
     "Our next month",
@@ -124,8 +124,10 @@ export const exercises = [
   ["Home, finances & family", future],
   ["Year in review", yearEnd],
 ];
+const checkInLabels = new Map(reflection.flatMap(([, ...fields]) => fields));
+export const promptLabel = (key) => checkInLabels.get(key) ?? key;
 export const monthPrompts = [
-  ...reflection.flatMap(([, ...fields]) => fields.map(([key]) => key)),
+  ...checkInLabels.keys(),
   "Three words for this month",
   "Make space for",
 ];

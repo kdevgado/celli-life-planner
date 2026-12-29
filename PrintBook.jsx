@@ -1,4 +1,4 @@
-import { partner } from "./people";
+import { eliana, elias, firstName } from "./people";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Camera, Printer, Check } from "lucide-react";
 import {
@@ -68,7 +68,9 @@ function Sheet({ page, title, tab, hint, children, layout }) {
         ) : (
           <>
             <div className="folio-top">
-              <b>E &amp; EV  /  2027</b>
+              <b>
+                {eliana.initials} &amp; {elias.initials}  /  2027
+              </b>
               {tabs.map((t) => (
                 <span key={t} className={t === tab ? "here" : ""}>
                   {t}
@@ -82,7 +84,10 @@ function Sheet({ page, title, tab, hint, children, layout }) {
             </div>
             <div className="sheet-body">{children}</div>
             <div className="folio-bottom">
-              <b>Eliana &amp; {partner}  /  2027 relationship master plan</b>
+              <b>
+                {eliana.fullName} &amp; {elias.fullName}  /  2027 relationship
+                master plan
+              </b>
               <b>{two(page)}</b>
             </div>
           </>
@@ -270,7 +275,9 @@ function Workbook({ data, day, monday, db, Photo, filter, blank }) {
                 <br />
                 master plan
               </h2>
-              <em>Eliana &amp; {partner}</em>
+              <em>
+                {eliana.fullName} &amp; {elias.fullName}
+              </em>
               <p>
                 Rooted in God. Growing in friendship.
                 <br />
@@ -311,7 +318,7 @@ function Workbook({ data, day, monday, db, Photo, filter, blank }) {
                       ? "  /  " +
                         shortDate(t.date) +
                         " · " +
-                        t.owner +
+                        firstName(t.owner) +
                         (t.done ? " · Done" : "")
                       : "")
                   }
@@ -518,7 +525,7 @@ function Workbook({ data, day, monday, db, Photo, filter, blank }) {
                   .map((a) => (a.done ? "✓ " : "○ ") + a.title)
                   .join("\n")}
               />
-              <Ruled label="Who owns what" value={g?.owner} />
+              <Ruled label="Who owns what" value={firstName(g?.owner)} />
               <Ruled
                 label="Due date / evidence"
                 value={

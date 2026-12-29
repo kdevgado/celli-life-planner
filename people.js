@@ -1,6 +1,21 @@
-export const partner = "Elias Valor";
+// Storage IDs stay fixed even when a person's display name changes.
+function profile(id, firstName, lastName) {
+  return {
+    id,
+    firstName,
+    lastName,
+    fullName: firstName + " " + lastName,
+    initials: firstName[0] + lastName[0],
+  };
+}
+
+export const eliana = profile("Eliana", "Eliana", "Grace");
+export const elias = profile("Elias Valor", "Elias", "Valor");
+export const profiles = { [eliana.id]: eliana, [elias.id]: elias };
+export const firstName = (id) => profiles[id]?.firstName ?? id;
+export const partner = elias.id;
 export const legacyPartner = "Kairus";
-export const displayName = (name) => (name === legacyPartner ? partner : name);
+export const accountKey = (name) => (name === legacyPartner ? partner : name);
 
 // Only update system-defined fields on the freshly read copy. Keep authored text,
 // filenames and the original account's storage prefix intact.

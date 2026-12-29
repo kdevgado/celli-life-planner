@@ -1,4 +1,4 @@
-import { partner } from "./people";
+import { eliana, elias } from "./people";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -156,7 +156,7 @@ export function Welcome({ dismiss }) {
         </svg>
         <div className="salute">Welcome home</div>
         <div id="greeting">
-          Eliana <em>&amp;</em> {partner}
+          {eliana.firstName} <em>&amp;</em> {elias.firstName}
         </div>
         <div className="imprint">
           Our life <span>✦</span> 2027

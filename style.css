@@ -209,7 +209,7 @@ header,
   font-size: 14px;
 }
 .switch i {
-  font: 600 16px var(--serif);
+  font: 600 13px var(--serif);
   border-radius: 50%;
   background: #f4d6d9;
   color: #752c48;
@@ -222,7 +222,6 @@ header,
   text-wrap: balance;
 }
 .switch button:nth-child(2) i {
-  font-size: 13px;
   background: #dfeade;
   color: #435e4b;
 }
