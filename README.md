@@ -1,5 +1,7 @@
 # Our Life 2027
 
+[Development history and commit guide](HISTORY.md)
+
 Eliana and Elias Valor share Us. Each personal planner has its own calendar, vision board, journal and tasks. To share an item intentionally, create it in Us. The planner starts blank and uses the device's local date. Outside 2027 it opens on 4 January 2027.
 
 ## Local review
