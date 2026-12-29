@@ -38,6 +38,7 @@ The earlier prototype was built in the working tree before any feature commits w
 
 ## First production release
 
-13. After approval, rebuilt and tested `f228176`. Confirmed the existing [Netlify site](https://cute-faloodeh-0698c2.netlify.app/) pointed to this repository and its last published commit was `f2d3e1a` on `main`. The Netlify CLI was signed out, so the release uses the site's GitHub integration. Netlify runs `npm run build` and publishes `dist`. The reviewed build uses browser-local storage. It contains no saved planner entries. Keep sensitive data out of the demo until separate accounts have been configured and verified.
+13. After approval, rebuilt and tested `f228176`. Confirmed the existing Netlify project pointed to this repository and its last published commit was `f2d3e1a` on `main`. The Netlify CLI was signed out, so the release used the site's GitHub integration. Netlify runs `npm run build` and publishes `dist`. The reviewed build uses browser-local storage. It contains no saved planner entries. Keep sensitive data out of the demo until separate accounts have been configured and verified.
+14. Fast-forwarded `main` to `23f3386`. Netlify published production deploy `6b3437c5cf4fed6cbb3b65d3`. The same site ID now serves [celli-life-planner.netlify.app](https://celli-life-planner.netlify.app/). The initial generated URL returned 404. Chrome verified HTTP 200 on the current URL, the local demo notice, all three spaces, 13 print sheets and a 390-pixel phone layout without browser errors.
 
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
