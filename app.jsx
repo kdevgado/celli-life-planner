@@ -1,0 +1,1699 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { del } from "idb-keyval";
+import { cloud, connect, read, save, photo, upload } from "./data";
+import {
+  Heart,
+  Sparkles,
+  LayoutDashboard,
+  NotebookPen,
+  Compass,
+  Check,
+  CalendarDays,
+  Target,
+  Flower2,
+  Printer,
+  Plus,
+  Minus,
+  ChevronLeft,
+  ChevronRight,
+  Timer,
+  Play,
+  Pause,
+  RotateCcw,
+  Pencil,
+  X,
+  Images,
+  Map,
+  Leaf,
+  Droplets,
+  Menu,
+  CheckCircle2,
+  BookOpen,
+  Footprints,
+  Flame,
+  Smile,
+  Sunrise,
+  Sprout,
+} from "lucide-react";
+import "@fontsource/dm-sans/latin-400.css";
+import "@fontsource/dm-sans/latin-600.css";
+import "@fontsource/cormorant-garamond/latin-600.css";
+import "@fontsource/cormorant-garamond/latin-400-italic.css";
+import "@fontsource/cormorant-garamond/latin-400.css";
+import "./style.css";
+import {
+  Welcome,
+  Connection,
+  DateIdeas,
+  Water,
+  Balance,
+  Highlights,
+} from "./Moments";
+import {
+  exercises,
+  pictures,
+  monthPrompts,
+  monthNames as months,
+  pct as rate,
+} from "./workbook";
+import PrintBook from "./PrintBook";
+const spaces = ["Eliana", "Kairus", "Us"],
+  habits = ["Prayer", "Movement", "Reading", "Hydration"],
+  icons = [Flame, Footprints, BookOpen, Droplets];
+
+const iso = (d) =>
+  [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+const first = "2027-01-01",
+  last = "2027-12-31",
+  inside = (d) => d >= first && d <= last;
+const current = () =>
+  inside(iso(new Date())) ? iso(new Date()) : "2027-01-04";
+const date = (d) => new Date(d + "T12:00:00"),
+  shift = (d, n) => {
+    let x = date(d);
+    x.setDate(x.getDate() + n);
+    return iso(x);
+  };
+const fmt = (d, options = { day: "numeric", month: "short" }) =>
+  date(d).toLocaleDateString("en-AU", options);
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+const uid = () => crypto.randomUUID();
+const quarter = (d) => Math.floor(date(d).getMonth() / 3) + 1;
+const labels = {
+  tasks: "task",
+  events: "event",
+  goals: "goal",
+  photos: "memory",
+};
+
+function App() {
+  const [db, setDb] = useState(null),
+    [user, setUser] = useState(cloud ? "" : "demo"),
+    [msg, status] = useState(cloud ? "Connecting…" : "");
+  useEffect(() => {
+    if (!cloud) return;
+    let sub;
+    connect()
+      .then((client) => {
+        setDb(client);
+        sub = client.auth.onAuthStateChange((event, s) => {
+          if (!s) {
+            setUser("");
+            status("");
+            return;
+          }
+
+          setTimeout(async () => {
+            const { data, error } = await client
+              .from("members")
+              .select("name")
+              .eq("id", s.user.id)
+              .single();
+            if (error) {
+              status("Account not linked. Check the members table.");
+              return;
+            }
+            if (
+              (await client.auth.getSession()).data.session?.user.id ===
+              s.user.id
+            ) {
+              setUser(data.name);
+              status("");
+            }
+          }, 0);
+        }).data.subscription;
+      })
+      .catch((e) => status(e.message));
+    return () => sub?.unsubscribe();
+  }, []);
+  if (!user)
+    return (
+      <main className="login">
+        <form
+          className="card"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            status("Signing in…");
+            const { error } = await db.auth.signInWithPassword(
+              Object.fromEntries(new FormData(e.target)),
+            );
+            if (error) status(error.message);
+          }}
+        >
+          <h1>Our Life</h1>
+          <label>
+            Email
+            <input required type="email" name="email" />
+          </label>
+          <label>
+            Password
+            <input required type="password" name="password" />
+          </label>
+          <button className="primary" disabled={!db}>
+            Sign in
+          </button>
+          <p role="status">{msg}</p>
+          {db && (
+            <button type="button" onClick={() => db.auth.signOut()}>
+              Reset session
+            </button>
+          )}
+        </form>
+      </main>
+    );
+  return <Planner key={user} db={db} user={user} />;
+}
+function Photo({ db, item, space }) {
+  const [src, set] = useState(null);
+  useEffect(() => {
+    let active = true,
+      url;
+    if (item.path?.split("/")[0] !== space) {
+      set("");
+      return;
+    }
+    photo(db, item.path)
+      .then((blob) => {
+        if (active) set(blob ? (url = URL.createObjectURL(blob)) : "");
+      })
+      .catch(() => {
+        if (active) set("");
+      });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [item.path, db, space]);
+  return src ? (
+    <img src={src} alt={item.title} />
+  ) : src === null ? (
+    <small data-loading-photo>Loading photo…</small>
+  ) : (
+    <small>Photo unavailable</small>
+  );
+}
+function Ring({ value, label, color }) {
+  return (
+    <div className="ring" style={{ "--ink": color }}>
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="34" />
+        <circle
+          cx="40"
+          cy="40"
+          r="34"
+          pathLength="100"
+          strokeDasharray="100"
+          strokeDashoffset={100 - value}
+        />
+      </svg>
+      <strong>{value}%</strong>
+      <span>{label}</span>
+    </div>
+  );
+}
+function Focus({ timer, change }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => tick(Date.now()), 500);
+    return () => clearInterval(id);
+  }, []);
+  const left = timer?.end
+    ? Math.max(0, Math.ceil((timer.end - now) / 1000))
+    : (timer?.left ?? 1500);
+  const active = timer?.end && left > 0;
+  return (
+    <>
+      <div className="focus">
+        <strong>
+          {String(Math.floor(left / 60)).padStart(2, "0")}:
+          {String(left % 60).padStart(2, "0")}
+        </strong>
+        <button
+          className="primary"
+          onClick={() =>
+            change(
+              active ? { left } : { end: Date.now() + (left || 1500) * 1000 },
+            )
+          }
+        >
+          {active ? <Pause /> : <Play />}
+          {active ? "Pause" : left === 0 ? "Again" : "Start"}
+        </button>
+        <button aria-label="Reset timer" onClick={() => change(null)}>
+          <RotateCcw />
+        </button>
+        <small role="status">{left === 0 ? "Session complete" : ""}</small>
+      </div>
+      <div className="focus-track" aria-hidden="true">
+        <div
+          style={{
+            width: Math.min(100, Math.max(0, 100 * (1 - left / 1500))) + "%",
+          }}
+        />
+      </div>
+    </>
+  );
+}
+function Card({ title, icon: Icon, action, children, cls = "" }) {
+  return (
+    <section className={"card " + cls}>
+      <header>
+        <h2>
+          {Icon && <Icon />}
+          {title}
+        </h2>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+function Popup({ close, children }) {
+  const ref = useRef();
+  useEffect(() => {
+    ref.current.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="dialog-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <button className="close" aria-label="Close" onClick={close}>
+        <X />
+      </button>
+      {children}
+    </dialog>
+  );
+}
+function Planner({ user, db }) {
+  const demo = user === "demo";
+  const [space, switchTo] = useState(demo ? "Eliana" : user),
+    [page, go] = useState("Overview"),
+    [day, pick] = useState(current),
+    [row, load] = useState(null),
+    [modal, open] = useState(null),
+    [busy, lock] = useState(false),
+    [error, warn] = useState(""),
+    [menu, toggle] = useState(false),
+    [welcome, setWelcome] = useState(
+      () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+    [refresh, retry] = useState(0);
+  const dismissWelcome = useCallback(() => setWelcome(false), []);
+  const shared = space === "Us",
+    home = page === "Overview",
+    month = date(day).getMonth(),
+    week = range(7).map((i) => shift(day, i - ((date(day).getDay() + 6) % 7)));
+  const nav = shared
+    ? {
+        Overview: LayoutDashboard,
+        "Master plan": Compass,
+        Calendar: CalendarDays,
+        Goals: Target,
+        "Check-in": Heart,
+        Memories: Images,
+        Roadmap: Map,
+        "Print / Export": Printer,
+      }
+    : {
+        Overview: LayoutDashboard,
+        Vision: Compass,
+        "Today & Week": CalendarDays,
+        "Habits & wellness": Flower2,
+        Goals: Target,
+        Journal: NotebookPen,
+      };
+  useEffect(() => {
+    let live = true;
+    async function sync() {
+      try {
+        const next = await read(db, space);
+        if (live) {
+          load((previous) =>
+            !previous || previous.version < next.version ? next : previous,
+          );
+          warn("");
+        }
+      } catch (e) {
+        if (live) warn(e.message);
+      }
+    }
+    if (busy || modal) return;
+    sync();
+    const interval = setInterval(sync, 15000);
+    window.addEventListener("focus", sync);
+    return () => {
+      live = false;
+      clearInterval(interval);
+      window.removeEventListener("focus", sync);
+    };
+  }, [space, db, busy, modal, refresh]);
+  function navigate(p, s = space) {
+    if (busy) return;
+    if (s !== space) {
+      load(null);
+      switchTo(s);
+      warn("");
+    }
+    go(p);
+    toggle(false);
+    window.scrollTo(0, 0);
+  }
+  const d = row?.body;
+  async function commit(patch) {
+    if (busy) return;
+    lock(true);
+    warn("");
+    try {
+      const body = {
+        ...d,
+        ...(typeof patch === "function" ? await patch() : patch),
+      };
+      await save(db, space, body, row.version);
+      if (body.photos !== d.photos) {
+        const removed = d.photos.filter(
+          (x) =>
+            x.path?.startsWith(space + "/") &&
+            !body.photos.some((y) => y.path === x.path),
+        );
+        for (const x of removed) {
+          try {
+            if (db) {
+              const { error } = await db.storage
+                .from("albums")
+                .remove([x.path]);
+              if (error) throw error;
+            } else await del(x.path);
+          } catch {
+            alert(
+              "Entry saved. The original photo could not be removed from storage.",
+            );
+          }
+        }
+      }
+      load({ body, version: row.version + 1 });
+      open(null);
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      lock(false);
+    }
+  }
+  const edit = (type, item = { date: day }) => open({ type, item });
+  const replace = (type, item) =>
+    commit({ [type]: d[type].map((x) => (x.id === item.id ? item : x)) });
+  const msg = error && (
+    <p role="alert">
+      {error}{" "}
+      <button
+        onClick={() => {
+          open(null);
+          retry((x) => x + 1);
+        }}
+      >
+        Reload
+      </button>
+    </p>
+  );
+  if (!d)
+    return (
+      <main>
+        {msg || "Opening your planner…"}
+        {db && <button onClick={() => db.auth.signOut()}>Sign out</button>}
+      </main>
+    );
+  const log = d.days[day] || {},
+    water = log.water || 0,
+    target = d.waterTarget ?? 8;
+  const record = (patch) =>
+    commit({ days: { ...d.days, [day]: { ...log, ...patch } } });
+  const tasks = d.tasks
+    .filter((x) => x.date === day)
+    .sort((a, b) => Number(b.star) - Number(a.star));
+  const events = [...d.events].sort((a, b) =>
+    (a.date + a.time).localeCompare(b.date + b.time),
+  );
+  const actions = d.goals.flatMap((g) => g.actions);
+  const check = (dt, h) =>
+    h === 3 ? d.days[dt]?.water >= target : d.days[dt]?.[h];
+  const noteKey = shared ? day.slice(0, 7) : day;
+  const prompts = shared ? monthPrompts : ["Gratitude", "I AM", "Reflection"];
+  const review = "Review " + week[0];
+  const categories = shared
+    ? [
+        "Faith",
+        "Friendship",
+        "Mutual respect",
+        "Communication",
+        "Personal independence",
+        "Home",
+        "Finances",
+        "Family",
+        "Future",
+        "Experiences",
+      ]
+    : [
+        "Identity",
+        "Values",
+        "Faith",
+        "Career",
+        "Study",
+        "Health",
+        "Finances",
+        "Personal growth",
+        "Family",
+        "Home",
+        "Joy",
+      ];
+  const add = (type, title = "Add " + labels[type]) => (
+    <button aria-label={title} onClick={() => edit(type)}>
+      <Plus />
+    </button>
+  );
+  function taskRow(t) {
+    return (
+      <div className="line" key={t.id}>
+        <input
+          type="checkbox"
+          aria-label={t.title}
+          checked={t.done}
+          onChange={() => replace("tasks", { ...t, done: !t.done })}
+        />
+        <button
+          className={t.done ? "done" : ""}
+          onClick={() => edit("tasks", t)}
+        >
+          {t.title}
+          {shared && <small>{t.owner}</small>}
+        </button>
+        {t.star && (
+          <span className="star" aria-label="Priority">
+            ✦
+          </span>
+        )}
+      </div>
+    );
+  }
+  const priorities = (
+    <Card
+      title={shared ? "Our priorities" : "Top priorities"}
+      icon={CheckCircle2}
+      action={<small>{tasks.filter((t) => t.star && t.done).length} / 3</small>}
+    >
+      {tasks.filter((t) => t.star).map(taskRow)}
+      {range(3 - tasks.filter((t) => t.star).length).map((i) => (
+        <button
+          className="placeholder"
+          key={i}
+          onClick={() => edit("tasks", { date: day, star: true })}
+        >
+          <Plus />
+          Add a priority
+        </button>
+      ))}
+      <form
+        className="quick"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const title = e.target.task.value.trim();
+          if (title) {
+            commit({
+              tasks: [
+                ...d.tasks,
+                {
+                  id: uid(),
+                  title,
+                  date: day,
+                  done: false,
+                  star: false,
+                  owner: "Together",
+                },
+              ],
+            });
+            e.target.reset();
+          }
+        }}
+      >
+        <input
+          aria-label="Quick task"
+          name="task"
+          required
+          placeholder="Quick add a task…"
+        />
+        <button aria-label="Save quick task">
+          <Plus />
+        </button>
+      </form>
+      {tasks.filter((t) => !t.star).map(taskRow)}
+    </Card>
+  );
+  function rings() {
+    return (
+      <div className="rings">
+        <Ring
+          label="Tasks"
+          value={rate(tasks.map((t) => t.done))}
+          color="var(--rose)"
+        />
+        <Ring
+          label={shared ? "Priorities" : "Habits"}
+          value={
+            shared
+              ? rate(tasks.filter((t) => t.star).map((t) => t.done))
+              : rate(range(4).map((h) => check(day, h)))
+          }
+          color="var(--sage)"
+        />
+        <Ring
+          label="Goals"
+          value={rate(actions.map((a) => a.done))}
+          color="var(--gold)"
+        />
+      </div>
+    );
+  }
+  function agenda(items) {
+    return items.length ? (
+      items.map((x) => (
+        <button key={x.id} className="event" onClick={() => edit("events", x)}>
+          <b>{fmt(x.date)}</b>
+          <span>
+            {x.title}
+            <small>
+              {x.time || "All day"}
+              {x.end && " – " + x.end}
+            </small>
+          </span>
+          <ChevronRight />
+        </button>
+      ))
+    ) : (
+      <button className="empty" onClick={() => edit("events")}>
+        <CalendarDays /> Add an event or time block
+      </button>
+    );
+  }
+  const upcoming = (
+    <Card title="Coming up" icon={CalendarDays} action={add("events")}>
+      {agenda(events.filter((x) => x.date >= day).slice(0, 4))}
+    </Card>
+  );
+  const tracker = (
+    <Card
+      title="Weekly habits"
+      icon={Flower2}
+      cls="wide"
+      action={
+        <small>
+          {fmt(week[0])} – {fmt(week[6])}
+        </small>
+      }
+    >
+      <div className="grid">
+        <span />
+        {week.map((dt) => (
+          <button
+            key={dt}
+            disabled={!inside(dt)}
+            className={dt === day ? "selected" : ""}
+            onClick={() => pick(dt)}
+          >
+            {fmt(dt, { weekday: "short" }).slice(0, 1)}
+            <br />
+            {date(dt).getDate()}
+          </button>
+        ))}
+        {habits.map((name, h) => {
+          const Icon = icons[h];
+          return (
+            <React.Fragment key={name}>
+              <span>
+                <Icon />
+                {name}
+              </span>
+              {week.map((dt) => (
+                <button
+                  key={dt}
+                  aria-label={name + " " + dt}
+                  aria-pressed={!!check(dt, h)}
+                  disabled={!inside(dt)}
+                  onClick={() =>
+                    commit({
+                      days: {
+                        ...d.days,
+                        [dt]: {
+                          ...d.days[dt],
+                          [h === 3 ? "water" : h]:
+                            h === 3
+                              ? check(dt, h)
+                                ? 0
+                                : target
+                              : !check(dt, h),
+                        },
+                      },
+                    })
+                  }
+                >
+                  {check(dt, h) && <Check />}
+                </button>
+              ))}
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </Card>
+  );
+  const wellness = (
+    <>
+      <Card
+        title="Hydration"
+        icon={Droplets}
+        action={
+          <button
+            aria-label="Change water target"
+            onClick={() => open({ type: "water" })}
+          >
+            <Pencil />
+          </button>
+        }
+      >
+        <div className="drink">
+          <button
+            disabled={!water}
+            aria-label="Remove glass"
+            onClick={() => record({ water: water - 1 })}
+          >
+            <Minus />
+          </button>
+          <Water value={water} target={target} />
+          <button
+            aria-label="Add glass"
+            onClick={() => record({ water: water + 1 })}
+          >
+            <Plus />
+          </button>
+        </div>
+      </Card>
+      <Card title="Mood check-in" icon={Smile}>
+        <div className="moods">
+          {["Low", "Tired", "Okay", "Good", "Great"].map((m) => (
+            <button
+              key={m}
+              aria-pressed={log.mood === m}
+              onClick={() => record({ mood: m })}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </Card>
+    </>
+  );
+  const timer = (
+    <Card title="Focus timer" icon={Timer}>
+      <Focus timer={d.timer} change={(timer) => commit({ timer })} />
+    </Card>
+  );
+
+  const start = iso(new Date(2027, month, 1)),
+    offset = (date(start).getDay() + 6) % 7;
+  const monthNav = (
+    <header>
+      <button
+        disabled={!month}
+        aria-label="Previous month"
+        onClick={() => pick(iso(new Date(2027, month - 1, 1)))}
+      >
+        <ChevronLeft />
+      </button>
+      <b>{months[month]} 2027</b>
+      <button
+        disabled={month === 11}
+        aria-label="Next month"
+        onClick={() => pick(iso(new Date(2027, month + 1, 1)))}
+      >
+        <ChevronRight />
+      </button>
+    </header>
+  );
+  const calendar = (
+    <Card
+      title="Calendar"
+      icon={CalendarDays}
+      cls="wide"
+      action={add("events")}
+    >
+      {monthNav}
+      <div className="month">
+        {"MTWTFSS".split("").map((x, i) => (
+          <small key={i}>{x}</small>
+        ))}
+        {range(offset).map((i) => (
+          <span key={i} />
+        ))}
+        {range(new Date(2027, month + 1, 0).getDate()).map((i) => {
+          const dt = shift(start, i),
+            count =
+              events.filter((e) => e.date === dt).length +
+              d.tasks.filter((t) => t.date === dt).length;
+          return (
+            <button
+              key={dt}
+              aria-pressed={dt === day}
+              aria-label={
+                i + 1 + " " + months[month] + " 2027, " + count + " items"
+              }
+              onClick={() => pick(dt)}
+            >
+              {i + 1}
+              {count > 0 && <i />}
+            </button>
+          );
+        })}
+      </div>
+    </Card>
+  );
+  const weekly = (
+    <Card title="This week" cls="full" icon={CalendarDays}>
+      {week.filter(inside).map((dt) => (
+        <button
+          key={dt}
+          className="event"
+          aria-pressed={day === dt}
+          onClick={() => pick(dt)}
+        >
+          <b>{fmt(dt, { weekday: "short", day: "numeric" })}</b>
+          <span>
+            {events
+              .filter((x) => x.date === dt)
+              .map((x) => (x.time || "") + " " + x.title)
+              .join(" · ") || "Open"}
+            <small>
+              {d.tasks.filter((t) => t.date === dt && !t.done).length} tasks
+              left
+            </small>
+          </span>
+        </button>
+      ))}
+    </Card>
+  );
+  const goals = (
+    <>
+      {d.goals.map((g) => (
+        <Card
+          key={g.id}
+          title={g.title}
+          icon={Target}
+          action={
+            <button aria-label="Edit goal" onClick={() => edit("goals", g)}>
+              <Pencil />
+            </button>
+          }
+        >
+          <small>
+            {shared && g.owner + " · "}
+            {g.period} · Due {fmt(g.date)} ·{" "}
+            {rate(g.actions.map((a) => a.done))}%
+          </small>
+          {g.reason && <p>{g.reason}</p>}
+          <progress
+            aria-label={g.title}
+            value={rate(g.actions.map((a) => a.done))}
+            max="100"
+          />
+          {g.actions.map((a, i) => (
+            <label className="line" key={i}>
+              <input
+                type="checkbox"
+                checked={a.done}
+                onChange={() =>
+                  replace("goals", {
+                    ...g,
+                    actions: g.actions.map((x, j) =>
+                      j === i ? { ...x, done: !x.done } : x,
+                    ),
+                  })
+                }
+              />
+              <span className={a.done ? "done" : ""}>{a.title}</span>
+            </label>
+          ))}
+          {g.steps.map(
+            (x, i) =>
+              x && (
+                <p key={i}>
+                  Q{i + 1} · {x}
+                </p>
+              ),
+          )}
+        </Card>
+      ))}
+      {(!shared || d.goals.length < 3) && (
+        <button
+          className="empty card"
+          onClick={() => edit("goals", { date: last })}
+        >
+          <Plus />
+          Add a goal
+        </button>
+      )}
+    </>
+  );
+  const roadmap = range(4).map((i) => (
+    <Card
+      key={i}
+      title={
+        "Q" +
+        (i + 1) +
+        " · " +
+        months[i * 3].slice(0, 3) +
+        " – " +
+        months[i * 3 + 2].slice(0, 3)
+      }
+      action={
+        <button
+          aria-label={"Edit Q" + (i + 1)}
+          onClick={() => open({ type: "plan" })}
+        >
+          <Pencil />
+        </button>
+      }
+    >
+      <p>{d.plan["Q" + (i + 1)] || "Quarterly focus"}</p>
+      {d.goals.map(
+        (g) =>
+          (g.steps[i] || quarter(g.date) === i + 1) && (
+            <p key={g.id}>
+              <b>{g.title}</b> {g.steps[i]}{" "}
+              {quarter(g.date) === i + 1 && " · Due " + fmt(g.date)}
+            </p>
+          ),
+      )}
+      {events
+        .filter((x) => quarter(x.date) === i + 1)
+        .map((x) => (
+          <p key={x.id}>
+            {fmt(x.date)} · {x.title}
+          </p>
+        ))}
+    </Card>
+  ));
+  function album(m) {
+    return (
+      <Card
+        key={m}
+        title={shared ? months[m] : "Vision board"}
+        action={
+          <button
+            aria-label={shared ? "Add memory in " + months[m] : "Add vision"}
+            onClick={() =>
+              edit("photos", {
+                date: shared && m !== month ? iso(new Date(2027, m, 1)) : day,
+              })
+            }
+          >
+            <Plus />
+          </button>
+        }
+      >
+        {d.photos
+          .filter((x) => !shared || date(x.date).getMonth() === m)
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((x) => (
+            <button
+              className="memory"
+              key={x.id}
+              onClick={() => edit("photos", x)}
+            >
+              {x.path && <Photo key={x.path} item={x} space={space} db={db} />}
+              <small>
+                {fmt(x.date)} {x.star && "✦ Milestone"}
+              </small>
+              {x.title}
+              {x.special && <small>{x.special}</small>}
+            </button>
+          ))}
+      </Card>
+    );
+  }
+  const plan = (
+    <Card
+      title={shared ? "Relationship master plan" : "My 2027 master plan"}
+      cls="full"
+      icon={Compass}
+      action={
+        <button onClick={() => open({ type: "plan" })}>
+          <Pencil />
+          Edit
+        </button>
+      }
+    >
+      <div className="tiles">
+        {categories.map((c) => (
+          <div key={c}>
+            <b>{c}</b>
+            <p>{d.plan[c] || "—"}</p>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+  const notes = (
+    <Card
+      cls="full"
+      title={shared ? months[month] + " check-in" : "Daily journal"}
+      icon={NotebookPen}
+      action={
+        <button onClick={() => open({ type: "notes" })}>
+          <Pencil />
+          Write
+        </button>
+      }
+    >
+      {shared && monthNav}
+      {prompts.map((p) => (
+        <div key={p}>
+          <b>{p}</b>
+          <p>{d.notes[noteKey]?.[p] || "—"}</p>
+        </div>
+      ))}
+      {!shared && (
+        <>
+          <b>Weekly review · {fmt(week[0])}</b>
+          <p>{d.notes[review] || "—"}</p>
+        </>
+      )}
+    </Card>
+  );
+  const workbook = shared && (
+    <>
+      {plan}
+      {exercises.map(([title, groups]) => (
+        <Card
+          key={title}
+          title={title}
+          icon={BookOpen}
+          cls="book-card"
+          action={
+            <button
+              aria-label={"Write " + title}
+              onClick={() => open({ type: "exercise", groups, title })}
+            >
+              <Pencil />
+            </button>
+          }
+        >
+          {groups.map(([label, ...prompts]) => (
+            <details key={label}>
+              <summary>
+                {label} ·{" "}
+                {prompts.filter(([key]) => d.plan[key]?.trim()).length} /{" "}
+                {prompts.length}
+              </summary>
+              {prompts.map(([key, label]) => (
+                <React.Fragment key={key}>
+                  <small>{label}</small>
+                  <p>{d.plan[key] || "—"}</p>
+                </React.Fragment>
+              ))}
+            </details>
+          ))}
+        </Card>
+      ))}
+      <Card title="Photos for our plan" cls="full" icon={Images}>
+        {d.photos.some((x) => x.path) ? (
+          <>
+            <p>
+              Choose images from our shared memories for the cover, vision board
+              and year in review.
+            </p>
+            <div className="album-grid">
+              {pictures.map((key) => {
+                const selected = d.photos.find(
+                  (x) => x.path && x.id === d.pictures?.[key],
+                );
+                return (
+                  <div key={key}>
+                    <label>
+                      {key}
+                      <select
+                        aria-label={key + " photo"}
+                        value={selected?.id || ""}
+                        onChange={(e) =>
+                          commit({
+                            pictures: { ...d.pictures, [key]: e.target.value },
+                          })
+                        }
+                      >
+                        <option value="">Leave blank</option>
+                        {d.photos
+                          .filter((x) => x.path)
+                          .map((x) => (
+                            <option key={x.id} value={x.id}>
+                              {fmt(x.date)} · {x.title}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    {selected && (
+                      <Photo
+                        db={db}
+                        item={selected}
+                        key={selected.path}
+                        space={space}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <button onClick={() => navigate("Memories")}>
+            <Plus />
+            Add a memory photo first
+          </button>
+        )}
+      </Card>
+    </>
+  );
+  const printing = page === "Print / Export";
+  const balanceMonth = day.slice(0, 7);
+  const balance = !shared && (
+    <Card
+      title="Life balance"
+      icon={Flower2}
+      cls="full"
+      action={<small>{months[month]} 2027</small>}
+    >
+      <Balance
+        values={d.balance?.[balanceMonth]}
+        change={(values) =>
+          commit({ balance: { ...d.balance, [balanceMonth]: values } })
+        }
+      />
+    </Card>
+  );
+  const content = {
+    Overview: (
+      <>
+        {priorities}
+        <div className="stack">
+          <Card
+            title={shared ? "Our progress" : "Daily progress"}
+            icon={Sprout}
+          >
+            {rings()}
+          </Card>
+          {!shared && timer}
+        </div>
+        {upcoming}
+        {shared ? (
+          <>
+            <Card title="This week together" icon={Heart}>
+              <Connection
+                weekLabel={fmt(week[0]) + " – " + fmt(week[6])}
+                values={d.connections?.[week[0]]}
+                onToggle={(v) =>
+                  commit({ connections: { ...d.connections, [week[0]]: v } })
+                }
+              />
+            </Card>
+            <Card title="A date for two" icon={Sparkles}>
+              <DateIdeas
+                plan={(title) => edit("events", { title, date: day })}
+              />
+            </Card>
+            <Card
+              title={months[month] + " memories"}
+              icon={Images}
+              action={
+                <button
+                  aria-label="Add a memory"
+                  onClick={() => edit("photos")}
+                >
+                  <Plus />
+                </button>
+              }
+            >
+              <Highlights
+                key={month}
+                items={d.photos
+                  .filter((x) => date(x.date).getMonth() === month)
+                  .sort((a, b) => b.date.localeCompare(a.date))}
+                photo={(item) => <Photo db={db} item={item} space={space} />}
+                album={() => navigate("Memories")}
+              />
+            </Card>
+            {goals}
+          </>
+        ) : (
+          <>
+            {tracker}
+            <div className="stack">{wellness}</div>
+          </>
+        )}
+      </>
+    ),
+    Vision: (
+      <>
+        {album(month)}
+        {balance}
+        {plan}
+      </>
+    ),
+    "Master plan": workbook,
+    Goals: goals,
+    "Today & Week": (
+      <>
+        {calendar}
+        {priorities}
+        <Card title="Day schedule" action={add("events", "Schedule event")}>
+          {agenda(events.filter((x) => x.date === day))}
+        </Card>
+        {timer}
+        {weekly}
+      </>
+    ),
+    Calendar: (
+      <>
+        {calendar}
+        {priorities}
+        <Card title="Day schedule">
+          {agenda(events.filter((x) => x.date === day))}
+        </Card>
+        {weekly}
+      </>
+    ),
+    "Habits & wellness": (
+      <>
+        {tracker}
+        <div className="stack">{wellness}</div>
+        {balance}
+      </>
+    ),
+    Journal: notes,
+    "Check-in": notes,
+    Memories: months.map((_, i) => album(i)),
+    Roadmap: roadmap,
+  };
+  const greeting = shared
+    ? "Our life together"
+    : (new Date().getHours() < 12
+        ? "Good morning"
+        : new Date().getHours() < 18
+          ? "Good afternoon"
+          : "Good evening") +
+      ", " +
+      space;
+  const datePicker = (
+    <div className="date">
+      {day !== current() && inside(iso(new Date())) && (
+        <button onClick={() => pick(current())}>Today</button>
+      )}
+      <button
+        disabled={day === first}
+        aria-label="Previous day"
+        onClick={() => pick(shift(day, -1))}
+      >
+        <ChevronLeft />
+      </button>
+      <input
+        type="date"
+        min={first}
+        max={last}
+        aria-label="Planner date"
+        value={day}
+        onChange={(e) => inside(e.target.value) && pick(e.target.value)}
+      />
+      <button
+        disabled={day === last}
+        aria-label="Next day"
+        onClick={() => pick(shift(day, 1))}
+      >
+        <ChevronRight />
+      </button>
+    </div>
+  );
+  return (
+    <div className={shared ? "shared" : space === "Kairus" ? "sage" : ""}>
+      {welcome && <Welcome dismiss={dismissWelcome} />}
+      <aside className={menu ? "show" : ""}>
+        <div className="brand">
+          <Leaf />
+          Our Life <small>2 0 2 7</small>
+        </div>
+        <small>{shared ? "Together" : space + "’s space"}</small>
+        <nav>
+          {Object.entries(nav).map(([p, Icon]) => (
+            <button
+              key={p}
+              aria-current={page === p ? "page" : undefined}
+              onClick={() => navigate(p)}
+            >
+              <Icon />
+              {p}
+            </button>
+          ))}
+        </nav>
+        <div className="foot">
+          <button
+            onClick={() => {
+              toggle(false);
+              window.scrollTo(0, 0);
+              setWelcome(true);
+            }}
+          >
+            <Sunrise />
+            Replay welcome
+          </button>
+          {!shared && (
+            <button onClick={() => navigate("Print / Export", "Us")}>
+              <Printer />
+              Print shared plan
+            </button>
+          )}
+          {db && <button onClick={() => db.auth.signOut()}>Sign out</button>}
+        </div>
+      </aside>
+      {menu && (
+        <button
+          className="overlay"
+          aria-label="Close navigation"
+          onClick={() => toggle(false)}
+        />
+      )}
+      <main>
+        <div className="bar">
+          <button
+            className="hamb"
+            aria-label="Navigation"
+            onClick={() => toggle(!menu)}
+          >
+            <Menu />
+          </button>
+          <div className="switch">
+            {spaces
+              .filter((s) => demo || s === user || s === "Us")
+              .map((s) => (
+                <button
+                  key={s}
+                  aria-pressed={s === space}
+                  onClick={() => navigate("Overview", s)}
+                >
+                  {s === "Us" ? <Heart /> : <i aria-hidden="true">{s[0]}</i>}
+                  {s}
+                </button>
+              ))}
+          </div>
+          <small role="status">
+            {busy
+              ? "Saving…"
+              : demo
+                ? "Local demo · All spaces visible on this browser"
+                : "Signed in · " + user}
+          </small>
+        </div>
+        {!modal && msg}
+        <fieldset disabled={busy}>
+          <div className={home ? "hero" : "heading"}>
+            <div>
+              <small>
+                {home
+                  ? fmt(day, {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })
+                  : space + " / 2027"}
+              </small>
+              <h1>{home ? greeting : page}</h1>
+              {home && (
+                <button className="primary" onClick={() => edit("tasks")}>
+                  <Plus />
+                  New task
+                </button>
+              )}
+            </div>
+            {!home && datePicker}
+          </div>
+          {home && (
+            <div className="sub">
+              <h2>{shared ? "Our day" : "My day"}</h2>
+              {datePicker}
+            </div>
+          )}
+          {printing && shared ? (
+            <PrintBook
+              data={d}
+              day={day}
+              monday={week[0]}
+              db={db}
+              Photo={Photo}
+            />
+          ) : (
+            <div key={page} className="cards">
+              {content[page]}
+            </div>
+          )}
+        </fieldset>
+        {modal && (
+          <Popup close={() => !busy && open(null)}>
+            <Editor
+              {...{
+                modal,
+                shared,
+                day,
+                d,
+                commit,
+                busy,
+                db,
+                space,
+                categories,
+                prompts,
+                noteKey,
+                review,
+                msg,
+              }}
+            />
+          </Popup>
+        )}
+      </main>
+    </div>
+  );
+}
+function Editor({
+  modal,
+  shared,
+  day,
+  d,
+  commit,
+  busy,
+  db,
+  space,
+  categories,
+  prompts,
+  noteKey,
+  review,
+  msg,
+}) {
+  const { type, item: x = {} } = modal;
+  const [actions, update] = useState(x.actions || [{ title: "", done: false }]);
+  const fields =
+    type === "plan"
+      ? [...categories, ...(shared ? ["Q1", "Q2", "Q3", "Q4"] : [])]
+      : type === "notes"
+        ? [...prompts, ...(shared ? [] : ["Weekly review"])]
+        : null;
+  const title =
+    type === "exercise"
+      ? modal.title
+      : type === "water"
+        ? "Daily water target"
+        : type === "plan"
+          ? "Master plan"
+          : type === "notes"
+            ? shared
+              ? "Monthly check-in"
+              : "Journal"
+            : (x.id ? "Edit " : "New ") +
+              (type === "photos" && !shared ? "vision" : labels[type]);
+  function submit(e) {
+    e.preventDefault();
+    const form = e.target,
+      values = Object.fromEntries(new FormData(form));
+    if (type === "plan" || type === "exercise")
+      return commit({ plan: { ...d.plan, ...values } });
+    if (type === "water")
+      return commit({ waterTarget: Number(values.waterTarget) });
+    if (type === "notes") {
+      const notes = { ...d.notes };
+      if (!shared) {
+        notes[review] = values["Weekly review"];
+        delete values["Weekly review"];
+      }
+      notes[noteKey] = { ...notes[noteKey], ...values };
+      return commit({ notes });
+    }
+    const item = {
+      ...x,
+      id: x.id || uid(),
+      title: values.title.trim(),
+      date: values.date,
+      star: !!values.star,
+      owner: values.owner || "Together",
+      done: x.done || false,
+    };
+    if (!item.title) return alert("Please enter a title.");
+    if (type === "photos" && shared) item.special = values.special;
+    if (type === "photos" && values.remove) delete item.path;
+    if (type === "events") {
+      if (values.end && (!values.time || values.time >= values.end))
+        return alert("Choose a start time before the end time.");
+      Object.assign(item, { time: values.time, end: values.end });
+    }
+    if (
+      type === "tasks" &&
+      item.star &&
+      d.tasks.filter((t) => t.id !== x.id && t.star && t.date === item.date)
+        .length >= 3
+    )
+      return alert("Choose up to three priorities per day.");
+    if (type === "goals") {
+      if (!actions.some((a) => a.title.trim()))
+        return alert("Add at least one measurable action.");
+      Object.assign(item, {
+        reason: values.reason,
+        period: values.period,
+        actions: actions.filter((a) => a.title.trim()),
+        steps: range(4).map((i) => values["q" + i]),
+      });
+    }
+    commit(async () => {
+      if (values.file?.size) item.path = await upload(db, space, values.file);
+      return {
+        [type]: x.id
+          ? d[type].map((t) => (t.id === x.id ? item : t))
+          : [...d[type], item],
+      };
+    });
+  }
+  return (
+    <form onSubmit={submit}>
+      <h2 id="dialog-title">{title}</h2>
+      <fieldset disabled={busy}>
+        {type === "exercise" ? (
+          <>
+            <p>
+              These answers belong to Us. Only include what you want to share
+              and print.
+            </p>
+            {modal.groups.map(([title, ...fields]) => (
+              <fieldset key={title}>
+                <legend>
+                  <b>{title}</b>
+                </legend>
+                {fields.map(([key, label]) => (
+                  <label key={key}>
+                    {label}
+                    <textarea name={key} defaultValue={d.plan[key]} />
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </>
+        ) : type === "water" ? (
+          <>
+            <label>
+              Glasses per day
+              <input
+                type="number"
+                name="waterTarget"
+                aria-describedby="target-help"
+                min="1"
+                max="99"
+                required
+                defaultValue={d.waterTarget ?? 8}
+              />
+            </label>
+            <small id="target-help">
+              This target applies to every day in this space.
+            </small>
+          </>
+        ) : fields ? (
+          fields.map((f) => (
+            <label key={f}>
+              {f}
+              <textarea
+                name={f}
+                defaultValue={
+                  type === "plan"
+                    ? d.plan[f]
+                    : f === "Weekly review"
+                      ? d.notes[review]
+                      : d.notes[noteKey]?.[f]
+                }
+              />
+            </label>
+          ))
+        ) : (
+          <>
+            <label>
+              {type === "photos" ? "Caption" : "Title"}
+              <input required name="title" defaultValue={x.title} />
+            </label>
+            <label>
+              {type === "goals" ? "Due date" : "Date"}
+              <input
+                required
+                type="date"
+                name="date"
+                min={first}
+                max={last}
+                defaultValue={x.date}
+              />
+            </label>
+            {shared && ["tasks", "goals"].includes(type) && (
+              <label>
+                Owner
+                <select name="owner" defaultValue={x.owner}>
+                  {["Together", "Eliana", "Kairus"].map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {type === "tasks" && (
+              <label>
+                <input type="checkbox" name="star" defaultChecked={x.star} />{" "}
+                Top priority
+              </label>
+            )}
+            {type === "events" && (
+              <>
+                <label>
+                  Start
+                  <input type="time" name="time" defaultValue={x.time} />
+                </label>
+                <label>
+                  End
+                  <input type="time" name="end" defaultValue={x.end} />
+                </label>
+              </>
+            )}
+            {type === "photos" && (
+              <>
+                <label>
+                  Photo
+                  <input type="file" name="file" accept="image/*" />
+                </label>
+                {x.path && (
+                  <label>
+                    <input type="checkbox" name="remove" /> Remove photo
+                  </label>
+                )}
+                {shared && (
+                  <label>
+                    What made it special?
+                    <textarea name="special" defaultValue={x.special} />
+                  </label>
+                )}
+                {shared && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="star"
+                      defaultChecked={x.star}
+                    />{" "}
+                    Milestone
+                  </label>
+                )}
+              </>
+            )}
+            {type === "goals" && (
+              <>
+                <label>
+                  Period
+                  <select name="period" defaultValue={x.period}>
+                    {["Annual", "Q1", "Q2", "Q3", "Q4"].map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Why it matters
+                  <textarea name="reason" defaultValue={x.reason} />
+                </label>
+                <b>Lead actions</b>
+                {actions.map((a, i) => (
+                  <div className="line" key={i}>
+                    <input
+                      aria-label={"Action " + (i + 1)}
+                      value={a.title}
+                      onChange={(e) =>
+                        update(
+                          actions.map((b, j) =>
+                            i === j ? { ...b, title: e.target.value } : b,
+                          ),
+                        )
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label="Remove action"
+                      onClick={() => update(actions.filter((_, j) => j !== i))}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    update([...actions, { title: "", done: false }])
+                  }
+                >
+                  <Plus />
+                  Add action
+                </button>
+                {range(4).map((i) => (
+                  <label key={i}>
+                    Q{i + 1} milestone
+                    <input name={"q" + i} defaultValue={x.steps?.[i]} />
+                  </label>
+                ))}
+              </>
+            )}
+          </>
+        )}
+        {msg}
+        <header>
+          <button className="primary">Save</button>
+          {x.id && (
+            <button
+              type="button"
+              onClick={() =>
+                confirm("Delete this entry?") &&
+                commit({ [type]: d[type].filter((t) => t.id !== x.id) })
+              }
+            >
+              Delete
+            </button>
+          )}
+        </header>
+      </fieldset>
+    </form>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
