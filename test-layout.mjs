@@ -36,7 +36,7 @@ try {
       .evaluateAll((nodes) => nodes.map((el) => el.dataset.block));
   const save = async () => {
     await click("Save layout");
-    await p.locator("dialog").waitFor({ state: "detached" });
+    await btn("Customize").waitFor();
   };
   const audit = async () => {
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
@@ -59,25 +59,55 @@ try {
           ),
       ),
     );
+  // Observe real decoding and playback in Chrome without replacing the audio engine.
+  await p.addInitScript(() => {
+    window.played = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const result = start.apply(this, args);
+      window.played.push({
+        offset: args[1],
+        rate: this.playbackRate.value,
+        duration: this.buffer.duration,
+      });
+      return result;
+    };
+  });
   await p.goto(server.resolvedUrls.local[0]);
   await btn("Customize").waitFor();
   const original = await order();
   assert.equal(original.length, 7);
   await click("Customize");
-  await p.locator(".layout-row").first().waitFor();
+  await p.locator(".arranging .tile-surface").first().waitFor();
   await p.screenshot({ path: "review/customize.png" });
   await audit();
-  const handle = btn("Drag Daily progress");
+  const handle = p.locator('[data-block="progress"] .tile-drag-pad');
   const start = await handle.boundingBox();
-  const target = await btn("Drag Top priorities & to-dos").boundingBox();
-  await p.mouse.move(start.x + 16, start.y + 16);
+  const target = await p
+    .locator('[data-block="priorities"] .tile-drag-pad')
+    .boundingBox();
+  await p.mouse.move(start.x + start.width / 2, start.y + 45);
   await p.mouse.down();
-  await p.mouse.move(target.x + 17, target.y + 12, { steps: 16 });
+  await p.mouse.move(start.x + start.width / 2 - 25, start.y + 30, {
+    steps: 4,
+  });
+  await p.waitForTimeout(120);
+  await p.mouse.move(target.x + 100, target.y + 12, { steps: 16 });
+  await p.locator('[data-block="priorities"].receiving').waitFor();
+  await p.screenshot({ path: "review/dropping.png" });
   await p.mouse.up();
+  await p.waitForFunction(() => window.played.some((x) => x.offset === 0));
+  const fx = await p.evaluate(() => window.played);
+  assert(fx.some((x) => x.offset === 0.75));
+  assert(fx.some((x) => x.offset === 0.375));
+  assert(fx.every((x) => Math.abs(x.duration - 1.125) < 0.01));
+  assert.equal(await p.locator(".sprinkles").first().isVisible(), false);
+  await p.waitForTimeout(120);
+  await click("Sound on");
+  await btn("Sound off").waitFor();
+  const mutedCount = await p.evaluate(() => window.played.length);
   await p.waitForFunction(
-    () =>
-      document.querySelector("[data-layout-id]").dataset.layoutId ===
-      "progress",
+    () => document.querySelector("[data-block]").dataset.block === "progress",
   );
   // PointerSensor consumes the synthetic click immediately after a drop.
   await p.waitForTimeout(100);
@@ -86,6 +116,8 @@ try {
   await p.getByLabel("Weather placement").selectOption("card");
   await save();
   const saved = await order();
+  assert.equal(await p.evaluate(() => window.played.length), mutedCount);
+  await p.locator(".saved-layout").waitFor();
   assert.equal(saved[0], "progress");
   assert(!saved.includes("mood"));
   assert(saved.includes("weather"));
@@ -93,6 +125,9 @@ try {
   await p.locator('[data-block="weather"] .conditions').waitFor();
   assert.deepEqual(await order(), saved);
   await click("Customize");
+  await btn("Sound off").waitFor();
+  await click("Sound off");
+  await p.waitForFunction(() => window.played.length > 0);
   await click("Move Focus timer up");
   await click("Show Mood check-in");
   await click("Cancel");
@@ -122,6 +157,7 @@ try {
     if (width === 390)
       await p.screenshot({ path: "review/customize-mobile.png" });
     await btn("Move Steps up").tap();
+    await btn("Cancel").focus();
     await p.keyboard.press("Escape");
     assert.deepEqual(await order(), saved);
   }
@@ -133,12 +169,64 @@ try {
   const timer = btn("Drag Focus timer");
   await timer.focus();
   await p.keyboard.press("Space");
-  await p.locator(".layout-row.dragging").waitFor();
+  await p.locator(".overview-tile.lifted").waitFor();
   await p.keyboard.press("ArrowUp");
   await p.waitForTimeout(180);
   await p.keyboard.press("Space");
   await save();
   assert.equal((await order())[1], "timer");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await click("Customize");
+  await p.waitForTimeout(420);
+  const cdp = await context.newCDPSession(p);
+  const touch = (type, x, y) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }],
+    });
+  const positions = async (selector) => {
+    const box = await p.locator(selector).boundingBox();
+    return { x: Math.round(box.x + 45), y: Math.round(box.y + 50) };
+  };
+  const first = await positions('[data-block="priorities"] .tile-drag-pad');
+  const second = await positions('[data-block="timer"] .tile-drag-pad');
+  await touch("touchStart", second.x, second.y);
+  await p.waitForTimeout(200);
+  await touch("touchMove", first.x + 36, first.y + 50);
+  await p.locator('[data-block="priorities"].receiving').waitFor();
+  await p.waitForTimeout(320);
+  await p.screenshot({ path: "review/touch-drag.png" });
+  await touch("touchEnd");
+  await p.locator('[data-block="timer"] .sprinkles svg').first().waitFor();
+  assert.equal((await order())[0], "timer");
+  await p.waitForTimeout(520);
+  const previous = await order();
+  await touch("touchStart", second.x, second.y);
+  await touch("touchMove", second.x, second.y - 92);
+  await touch("touchMove", second.x, second.y - 170);
+  await touch("touchEnd");
+  await p.waitForFunction(() => scrollY > 20);
+  assert.deepEqual(await order(), previous);
+  // Let the browser finish the inertial swipe before sending a tap.
+  await p.waitForTimeout(1000);
+  await btn("Cancel").tap();
+  await btn("Customize").waitFor();
+  await p.setViewportSize({ width: 1440, height: 925 });
+  await click("Customize");
+  await p.waitForTimeout(360);
+  const a = await positions('[data-block="priorities"] .tile-drag-pad');
+  const b = await positions('[data-block="progress"] .tile-drag-pad');
+  await p.mouse.move(a.x, a.y);
+  await p.mouse.down();
+  await p.mouse.move(b.x - 50, b.y + 50, { steps: 14 });
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: "review/drag-motion.png" });
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+  await btn("Cancel").waitFor();
+  assert.equal((await order())[0], "priorities");
+  await click("Cancel");
   assert.deepEqual(errors, []);
   console.log(
     "Overview drag, touch controls, keyboard, visibility, reset, persistence and per-space layouts passed.",

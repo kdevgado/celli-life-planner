@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { Mood, Steps, Progress, VisionBoard } from "./Personal";
 import Login from "./Login";
 import Weather from "./Weather";
-import { LayoutEditor, OverviewGrid, overviewLayout } from "./Overview";
+import { OverviewGrid, overviewLayout } from "./Overview";
+import { prepareSounds } from "./layoutSounds";
 
 import {
   cloud,
@@ -324,6 +325,14 @@ function Planner({ user: account, db, accountId }) {
         Journal: NotebookPen,
         "Print / Export": Printer,
       };
+  const customizeButton = useRef(null);
+  const overviewScroll = useRef(0);
+  function restoreOverview() {
+    requestAnimationFrame(() => {
+      customizeButton.current?.focus({ preventScroll: true });
+      window.scrollTo(0, overviewScroll.current);
+    });
+  }
   const syncRef = useRef(() => {});
   const storageSpace = row?.storageSpace;
   useEffect(() => {
@@ -1210,7 +1219,25 @@ function Planner({ user: account, db, accountId }) {
     shared,
   );
   const content = {
-    Overview: <OverviewGrid {...{ blocks, layout }} />,
+    Overview: (
+      <OverviewGrid
+        {...{ layout, blocks, shared, busy, msg }}
+        editing={editingLayout}
+        owner={firstName(space)}
+        change={(next) => open({ type: "layout", layout: next })}
+        cancel={() => {
+          if (!busy) {
+            open(null);
+            restoreOverview();
+          }
+        }}
+        save={async () => {
+          const ok = await commit({ overview: layout });
+          if (ok) restoreOverview();
+          return ok;
+        }}
+      />
+    ),
     Vision: (
       <>
         <VisionBoard
@@ -1307,7 +1334,7 @@ function Planner({ user: account, db, accountId }) {
       }
     >
       {welcome && <Welcome dismiss={dismissWelcome} />}
-      <aside className={menu ? "show" : ""}>
+      <aside hidden={editingLayout} className={menu ? "show" : ""}>
         <div className="brand">
           <Leaf />
           Our Life <small>2 0 2 7</small>
@@ -1352,7 +1379,7 @@ function Planner({ user: account, db, accountId }) {
           onClick={() => toggle(false)}
         />
       )}
-      <main>
+      <main className={editingLayout ? "customizing" : undefined}>
         <div className="bar">
           <button
             className="hamb"
@@ -1462,8 +1489,12 @@ function Planner({ user: account, db, accountId }) {
               <h2>{shared ? "Our day" : "My day"}</h2>
               <button
                 className="customize"
-                aria-haspopup="dialog"
-                onClick={() => open({ type: "layout", layout })}
+                ref={customizeButton}
+                onClick={() => {
+                  prepareSounds();
+                  overviewScroll.current = window.scrollY;
+                  open({ type: "layout", layout });
+                }}
               >
                 <SlidersHorizontal />
                 Customize
@@ -1488,35 +1519,25 @@ function Planner({ user: account, db, accountId }) {
             </div>
           )}
         </fieldset>
-        {modal && (
+        {modal && !editingLayout && (
           <Popup close={() => !busy && open(null)}>
-            {editingLayout ? (
-              <LayoutEditor
-                {...{ layout, blocks, shared, busy, msg }}
-                owner={firstName(space)}
-                change={(next) => open({ type: "layout", layout: next })}
-                save={() => commit({ overview: layout })}
-                cancel={() => open(null)}
-              />
-            ) : (
-              <Editor
-                {...{
-                  modal,
-                  shared,
-                  day,
-                  d,
-                  commit,
-                  busy,
-                  db,
-                  space: row.storageSpace,
-                  categories,
-                  prompts,
-                  noteKey,
-                  review,
-                  msg,
-                }}
-              />
-            )}
+            <Editor
+              {...{
+                modal,
+                shared,
+                day,
+                d,
+                commit,
+                busy,
+                db,
+                space: row.storageSpace,
+                categories,
+                prompts,
+                noteKey,
+                review,
+                msg,
+              }}
+            />
           </Popup>
         )}
       </main>

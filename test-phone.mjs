@@ -223,7 +223,7 @@ try {
     await button("Customize").click();
     await button("Move Steps up").click();
     await button("Save layout").click();
-    await p.locator("dialog").waitFor({ state: "detached" });
+    await button("Customize").waitFor();
     assert.equal(rows[user.id].body.overview.order[5], "steps");
     assert.equal(rows.Us.body.overview, undefined);
     await button("Connect " + provider).click();
