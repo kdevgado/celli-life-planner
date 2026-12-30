@@ -77,7 +77,7 @@ try {
   await p.goto(server.resolvedUrls.local[0]);
   await btn("Customize").waitFor();
   const original = await order();
-  assert.equal(original.length, 9);
+  assert.equal(original.length, 10);
   await click("Customize");
   await p.locator(".arranging .tile-surface").first().waitFor();
   await p.screenshot({ path: "review/customize.png" });

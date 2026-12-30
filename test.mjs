@@ -255,7 +255,7 @@ try {
     await p.evaluate(
       () =>
         document
-          .querySelector(".overview-tile:last-child .card")
+          .querySelector(".overview-tile:last-child .tile-surface")
           .getBoundingClientRect().bottom <=
         document.querySelector("body > iframe").getBoundingClientRect().top,
     ),

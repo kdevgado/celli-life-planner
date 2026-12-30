@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Mood, Steps, Progress, VisionBoard } from "./Personal";
 import Login from "./Login";
+import Goals, { GoalFields } from "./Goals";
 import Weather from "./Weather";
 import { OverviewGrid, overviewLayout } from "./Overview";
 import { reflectionBlocks, ReflectionEditor } from "./DailyReflections";
@@ -813,68 +814,12 @@ function Planner({ user: account, db, accountId }) {
       ))}
     </Card>
   );
-  const goals = (
-    <>
-      {d.goals.map((g) => (
-        <Card
-          key={g.id}
-          title={g.title}
-          icon={Target}
-          action={
-            <button aria-label="Edit goal" onClick={() => edit("goals", g)}>
-              <Pencil />
-            </button>
-          }
-        >
-          <small>
-            {shared && firstName(g.owner) + " · "}
-            {g.period} · Due {fmt(g.date)} ·{" "}
-            {rate(g.actions.map((a) => a.done))}%
-          </small>
-          {g.reason && <p>{g.reason}</p>}
-          <progress
-            aria-label={g.title}
-            value={rate(g.actions.map((a) => a.done))}
-            max="100"
-          />
-          {g.actions.map((a, i) => (
-            <label className="line" key={i}>
-              <input
-                type="checkbox"
-                checked={a.done}
-                onChange={() =>
-                  replace("goals", {
-                    ...g,
-                    actions: g.actions.map((x, j) =>
-                      j === i ? { ...x, done: !x.done } : x,
-                    ),
-                  })
-                }
-              />
-              <span className={a.done ? "done" : ""}>{a.title}</span>
-            </label>
-          ))}
-          {g.steps.map(
-            (x, i) =>
-              x && (
-                <p key={i}>
-                  Q{i + 1} · {x}
-                </p>
-              ),
-          )}
-        </Card>
-      ))}
-      {(!shared || d.goals.length < 3) && (
-        <button
-          className="empty card"
-          onClick={() => edit("goals", { date: last })}
-        >
-          <Plus />
-          Add a goal
-        </button>
-      )}
-    </>
-  );
+  const goalProps = { goals: d.goals, day, shared, edit, replace };
+  const goalBlock = {
+    label: shared ? "Shared goals" : "My goals",
+    icon: Target,
+    card: <Goals {...goalProps} overview view={() => navigate("Goals")} />,
+  };
   const roadmap = range(4).map((i) => (
     <Card
       key={i}
@@ -1190,11 +1135,6 @@ function Planner({ user: account, db, accountId }) {
             </Card>
           ),
         },
-        goals: {
-          label: "Shared goals",
-          icon: Target,
-          card: <div className="tiles">{goals}</div>,
-        },
       }
     : {
         ...commonBlocks,
@@ -1213,7 +1153,11 @@ function Planner({ user: account, db, accountId }) {
           ),
         },
       };
-  const blocks = { ...baseBlocks, ...reflectionBlocks(log, shared, open) };
+  const blocks = {
+    ...baseBlocks,
+    ...reflectionBlocks(log, shared, open),
+    goals: goalBlock,
+  };
   const editingLayout = modal?.type === "layout";
   const layout = overviewLayout(
     blocks,
@@ -1250,7 +1194,7 @@ function Planner({ user: account, db, accountId }) {
       </>
     ),
     "Master plan": workbook,
-    Goals: goals,
+    Goals: <Goals {...goalProps} />,
     "Today & Week": (
       <>
         {calendar}
@@ -1633,12 +1577,14 @@ function Editor({
     )
       return alert("Choose up to three priorities per day.");
     if (type === "goals") {
-      if (!actions.some((a) => a.title.trim()))
-        return alert("Add at least one measurable action.");
       Object.assign(item, {
         reason: values.reason,
         period: values.period,
-        actions: actions.filter((a) => a.title.trim()),
+        tone: values.tone,
+        area: values.area,
+        actions: actions
+          .filter((a) => a.title.trim())
+          .map((a) => ({ ...a, title: a.title.trim() })),
         steps: range(4).map((i) => values["q" + i]),
       });
     }
@@ -1781,38 +1727,15 @@ function Editor({
                   Why it matters
                   <textarea name="reason" defaultValue={x.reason} />
                 </label>
-                <b>Lead actions</b>
-                {actions.map((a, i) => (
-                  <div className="line" key={i}>
-                    <input
-                      aria-label={"Action " + (i + 1)}
-                      value={a.title}
-                      onChange={(e) =>
-                        update(
-                          actions.map((b, j) =>
-                            i === j ? { ...b, title: e.target.value } : b,
-                          ),
-                        )
-                      }
-                    />
-                    <button
-                      type="button"
-                      aria-label="Remove action"
-                      onClick={() => update(actions.filter((_, j) => j !== i))}
-                    >
-                      <X />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() =>
-                    update([...actions, { title: "", done: false }])
+                <GoalFields
+                  goal={x}
+                  {...{ actions, update, categories }}
+                  position={
+                    x.id
+                      ? d.goals.findIndex((g) => g.id === x.id)
+                      : d.goals.length
                   }
-                >
-                  <Plus />
-                  Add action
-                </button>
+                />
                 {range(4).map((i) => (
                   <label key={i}>
                     Q{i + 1} milestone

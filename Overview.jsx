@@ -45,6 +45,14 @@ export function overviewLayout(blocks, saved, shared) {
       : [];
   const order = [...new Set([...valid(saved?.order), ...all])];
   const hidden = valid(saved?.hidden);
+  // Leave existing personal layouts intact. Their owners can opt in to goals.
+  if (
+    !shared &&
+    Array.isArray(saved?.order) &&
+    !saved.order.includes("goals") &&
+    !hidden.includes("goals")
+  )
+    hidden.push("goals");
   // Earlier layouts stored "off" as a placement. Keep visibility separate
   // so bringing Weather back also restores its position in the greeting or grid.
   if (!shared && saved?.weather === "off" && !hidden.includes("weather"))

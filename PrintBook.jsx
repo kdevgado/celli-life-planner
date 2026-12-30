@@ -50,6 +50,8 @@ const two = (n) => String(n).padStart(2, "0");
 const monthOf = (date) => Number(date.slice(5, 7)) - 1;
 const shortDate = (date) =>
   Number(date.slice(8)) + " " + monthNames[monthOf(date)].slice(0, 3);
+const leadLine = (a) =>
+  (a.done ? "✓ " : "○ ") + a.title + (a.date ? " · " + shortDate(a.date) : "");
 const eventLine = (x) =>
   [shortDate(x.date), x.time && x.time + (x.end ? "–" + x.end : ""), x.title]
     .filter(Boolean)
@@ -528,9 +530,7 @@ function Workbook({ data, day, monday, db, Photo, filter, blank }) {
               <Ruled
                 label="Our lead actions"
                 lines={4}
-                value={g?.actions
-                  .map((a) => (a.done ? "✓ " : "○ ") + a.title)
-                  .join("\n")}
+                value={g?.actions.map(leadLine).join("\n")}
               />
               <Ruled label="Who owns what" value={firstName(g?.owner)} />
               <Ruled
@@ -974,7 +974,7 @@ function PersonalBook({
             <Ruled
               label="Lead actions"
               lines={4}
-              value={g && list(g.actions, tick)}
+              value={g && list(g.actions, leadLine)}
             />
             <Ruled
               label="Quarterly milestones"

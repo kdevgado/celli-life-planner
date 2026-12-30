@@ -10,6 +10,7 @@
     "mobile:ios": "npm run build && node mobile.mjs ios",
     "test:policies": "node policies.mjs",
     "test:phone": "node test-phone.mjs",
+    "test:goals": "node test-goals.mjs",
     "test:layout": "node test-layout.mjs",
     "setup:accounts": "node setup-accounts.mjs",
     "test:setup": "node test-setup.mjs"
