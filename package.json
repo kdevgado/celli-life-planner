@@ -8,7 +8,8 @@
     "test": "node test.mjs",
     "mobile:android": "npm run build && node mobile.mjs android",
     "mobile:ios": "npm run build && node mobile.mjs ios",
-    "test:policies": "node policies.mjs"
+    "test:policies": "node policies.mjs",
+    "test:phone": "node test-phone.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

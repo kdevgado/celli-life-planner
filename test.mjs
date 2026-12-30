@@ -1,18 +1,88 @@
-import { legacyPartner } from "./people.js";
+import { dailyTotal, sourceFor } from "./phone.js";
+import { legacyPartner, eliana, elias } from "./people.js";
 import { preview } from "vite";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+assert.equal(sourceFor(eliana.id).platform, "ios");
+assert.equal(sourceFor(elias.id).platform, "android");
+const now = new Date(2027, 0, 4, 10, 45);
+const health = {
+  isAvailable: async () => ({ available: true }),
+  requestAuthorization: async (opts) => {
+    assert.deepEqual(opts, { read: ["steps"], write: [] });
+    return { readAuthorized: ["steps"] };
+  },
+  checkAuthorization: async () => ({ readAuthorized: [] }),
+  queryAggregated: async (query) => {
+    assert.deepEqual(query, {
+      dataType: "steps",
+      aggregation: "sum",
+      bucket: "day",
+      startDate: new Date(2027, 0, 4).toISOString(),
+      endDate: now.toISOString(),
+    });
+    return { samples: [{ value: 3100 }, { value: 201 }] };
+  },
+};
+assert.equal((await dailyTotal(health, "ios", false, now)).count, 3301);
+assert.equal(
+  (await dailyTotal(health, "android", true, now)).date,
+  "2027-01-04",
+);
+await assert.rejects(dailyTotal(health, "android", false, now), /Allow read/);
+await assert.rejects(
+  dailyTotal(
+    { ...health, queryAggregated: async () => ({ samples: [] }) },
+    "ios",
+    true,
+    now,
+  ),
+  /No step/,
+);
 mkdirSync("review", { recursive: true });
 const server = await preview({ preview: { host: "127.0.0.1" } });
 let browser;
 try {
   browser = await chromium.launch({ channel: "chrome" });
-  const p = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width: 1440, height: 960 },
     reducedMotion: "reduce",
   });
-  p.setDefaultTimeout(4000);
+  let offline = false;
+  await context.route("https://api.open-meteo.com/**", (r) =>
+    offline
+      ? r.abort()
+      : r.fulfill({
+          json: {
+            current: {
+              time: "2027-01-04T10:30",
+              temperature_2m: 23.4,
+              is_day: 1,
+              weather_code: 1,
+            },
+            daily: { temperature_2m_max: [26], temperature_2m_min: [18] },
+          },
+        }),
+  );
+  await context.route("https://geocoding-api.open-meteo.com/**", (r) =>
+    r.fulfill({
+      json: {
+        results: [
+          {
+            id: 1,
+            name: "Melbourne",
+            country: "Australia",
+            latitude: -37.81,
+            longitude: 144.96,
+          },
+        ],
+      },
+    }),
+  );
+  const p = await context.newPage();
+  await p.clock.install({ time: now });
+  p.setDefaultTimeout(7000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   const click = (name) =>
@@ -39,6 +109,19 @@ try {
   await see("My day");
   assert.equal(await p.locator(".welcome").count(), 0);
   await fill("Planner date", "2027-01-04");
+  await see("23°C");
+  offline = true;
+  await click("Refresh weather");
+  await p.getByText(/Last available/).waitFor();
+  offline = false;
+  await click("Change city, Sydney");
+  await fill("Find a city", "Melbourne");
+  await click("Melbourne, Australia");
+  await see("23°C");
+  const tab = await context.newPage();
+  await tab.goto(server.resolvedUrls.local[0]);
+  await tab.getByLabel("Planner date").fill("2027-01-04");
+  await tab.getByText("Live in this browser").waitFor();
   await click("Add a priority");
   await fill("Title", "Morning walk");
   await save();
@@ -47,12 +130,25 @@ try {
     await box.click();
     await box.and(p.locator(":checked")).waitFor();
   }
+  const incoming = tab.getByRole("checkbox", { name: "Morning walk" });
+  await incoming.waitFor({ timeout: 2500 });
   await complete(p.getByRole("checkbox", { name: "Morning walk" }));
+  await incoming.and(tab.locator(":checked")).waitFor({ timeout: 2500 });
+  await tab.close();
   await fill("Quick task", "Read");
   await click("Save quick task");
   await click("Prayer 2027-01-04");
-  await click("Add glass");
+  assert.equal(await p.getByText(/hydration|glasses/i).count(), 0);
   await click("Good");
+  await click("Grateful");
+  await fill("What made you smile?", "SECRET MOOD");
+  await click("Save note");
+  await see("Saved");
+  await p.locator(".steps summary").click();
+  await fill("Today’s step total", "4321");
+  await fill("Daily step goal", "7500");
+  await click("Save steps");
+  await see("4,321");
   await click("Start");
   await click("Pause");
   await click("Reset timer");
@@ -65,9 +161,22 @@ try {
   await see("My day");
   await fill("Planner date", "2027-01-04");
   await see("Morning walk");
-  await see("1 / 8 glasses");
+  await see("Saved");
+  await see("4,321");
+  await see("28%");
+  assert.equal(
+    await p
+      .getByRole("progressbar", { name: "Step progress" })
+      .getAttribute("aria-valuenow"),
+    "58",
+  );
+  await see("Melbourne");
+  await see("23°C");
+  await p
+    .getByRole("button", { name: "Grateful", exact: true, pressed: true })
+    .waitFor();
   await audit();
-  for (const width of [1440, 820, 390, 320]) {
+  for (const width of [1440, 1230, 1024, 820, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 950 });
     await p.screenshot({
       path: "review/home" + width + ".png",
@@ -80,11 +189,16 @@ try {
       "overflow " + width,
     );
   }
-  await click("Change water target");
-  await fill("Glasses per day", "6");
-  await save();
-  await click("Hydration 2027-01-04");
-  await see("6 / 6 glasses");
+  await click("View mood 2027-01-05");
+  await click("Great");
+  await p
+    .getByRole("button", { name: "Great", exact: true, pressed: true })
+    .waitFor();
+  await click("View mood 2027-01-04, Good");
+  assert.equal(
+    await p.getByLabel("What made you smile?").inputValue(),
+    "SECRET MOOD",
+  );
   await click("Navigation");
   await click("Journal");
   await click("Write");
@@ -106,6 +220,9 @@ try {
   await fill("Quick task", "EV personal");
   await click("Save quick task");
   await see("EV personal");
+  await see("0%");
+  assert.equal(await p.locator(".steps").getByText("4,321").count(), 0);
+  assert.equal(await p.locator(".mood-detail").count(), 0);
   await p.setViewportSize({ width: 320, height: 844 });
   assert(
     await p.evaluate(
@@ -117,6 +234,57 @@ try {
   await p.screenshot({ path: "review/elias-mobile.png" });
   await p.setViewportSize({ width: 1440, height: 950 });
   assert(!(await p.getByText("Morning walk").count()));
+  await see("Sydney");
+  await p.evaluate(() => scrollTo(0, 0));
+  await p.screenshot({ path: "review/elias.png", fullPage: true });
+  await audit();
+  await click("Print / Export");
+  async function personalPDF(name, pages) {
+    await p.locator(".paper").waitFor();
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((img) => img.decode()));
+    });
+    await p.emulateMedia({ media: "print" });
+    assert.deepEqual(
+      await p
+        .locator(".sheet,.sheet-body,.sheet-box")
+        .evaluateAll((nodes) =>
+          nodes
+            .filter(
+              (n) =>
+                n.scrollHeight > n.clientHeight + 2 ||
+                n.scrollWidth > n.clientWidth + 2,
+            )
+            .map((n) => [
+              n.className,
+              n.closest(".sheet").dataset.page,
+              n.scrollHeight - n.clientHeight,
+              n.scrollWidth - n.clientWidth,
+            ]),
+        ),
+      [],
+    );
+    const pdf = await p.pdf({
+      path: "review/" + name + ".pdf",
+      preferCSSPageSize: true,
+      printBackground: true,
+    });
+    const s = pdf.toString("latin1");
+    assert.equal(s.match(/\/Type \/Page\b/g)?.length, pages);
+    const boxes = [...s.matchAll(/\/MediaBox\s*\[0 0 ([.\d]+) ([.\d]+)\]/g)];
+    assert(
+      boxes.length > 0 &&
+        boxes.every(
+          (b) => Math.abs(+b[1] - 841.89) < 1 && Math.abs(+b[2] - 595.28) < 1,
+        ),
+    );
+    await p.emulateMedia({ media: null });
+    console.log(name, pages, "A4 landscape");
+    return p.locator(".paper").innerText();
+  }
+  const ev = await personalPDF("Elias", 6);
+  assert(ev.includes("EV personal") && !/SECRET|Morning walk|Eliana/.test(ev));
   await click("Us");
   await see("Our day");
   await click("Time together");
@@ -174,6 +342,7 @@ try {
   const paper = await p.locator(".paper").innerText();
   assert(
     !paper.includes("EV personal") &&
+      !paper.includes("SECRET MOOD") &&
       !paper.toLowerCase().includes(legacyPartner.toLowerCase()),
   );
   assert(paper.includes("Eliana Grace & Elias Valor"));
@@ -293,6 +462,101 @@ try {
   await fill("Identity", "Curious");
   await save();
   await see("Curious");
+  const buffer = readFileSync("review/landscape.png");
+  const input = p.getByLabel("Import vision photos");
+  await input.setInputFiles(
+    Array.from({ length: 7 }, (_, i) => ({
+      name: "Dream " + (i + 1) + ".png",
+      mimeType: "image/png",
+      buffer,
+    })),
+  );
+  await p.locator(".vision-tile img").nth(6).waitFor({ timeout: 20000 });
+  await p.locator(".vision summary").click();
+  await fill("Board title", "A year to grow");
+  await fill("Words to live by", "Look up");
+  await p
+    .getByRole("combobox", { name: "Layout", exact: true })
+    .selectOption("squares");
+  await click("Save board");
+  await p.locator(".mosaic.squares").waitFor();
+  await p
+    .getByRole("combobox", { name: "Layout", exact: true })
+    .selectOption("collage");
+  await click("Save board");
+  await p.locator(".mosaic.collage").waitFor();
+  await see("A year to grow");
+  assert((await p.locator(".vision-quote").innerText()).includes("Look up"));
+  await p.locator(".vision summary").click();
+  await p.screenshot({ path: "review/vision.png", fullPage: true });
+  for (const width of [820, 390, 320]) {
+    await p.setViewportSize({ width, height: 900 });
+    await p.locator(".vision summary").click();
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "Vision overflow " + width,
+    );
+    await p.locator(".vision summary").click();
+  }
+  await p.setViewportSize({ width: 1440, height: 950 });
+  await audit();
+  await click("Elias");
+  await click("Vision");
+  await p.locator(".vision-start").waitFor();
+  await click("Eliana");
+  await click("Vision");
+  await p.locator(".vision-tile img").nth(6).waitFor();
+  await click("Print / Export");
+  await p.locator(".paper img").nth(6).waitFor();
+  const eg = await personalPDF("Eliana", 7);
+  assert(
+    eg.includes("4321") &&
+      eg.includes("Morning walk") &&
+      eg.includes("Dream 7") &&
+      !/SECRET|EV personal|Elias/.test(eg),
+  );
+  await audit();
+  const section = p.getByLabel("Print section");
+  await section.selectOption("Journal");
+  const journal = await personalPDF("Private", 1);
+  assert(journal.includes("SECRET JOURNAL") && journal.includes("SECRET MOOD"));
+  await section.selectOption("Wellness");
+  assert(
+    (await p.locator(".personal-wellness table").innerText()).includes("4321"),
+  );
+  assert(!(await p.locator(".paper").innerText()).includes("SECRET"));
+  await section.selectOption("Day");
+  await p.getByLabel("Blank copy").check();
+  assert(!(await personalPDF("BlankDay", 1)).includes("Morning walk"));
+  await click("Vision");
+  await p.getByRole("button", { name: "Dream 1" }).click();
+  await click("Delete");
+  await p.locator(".vision-tile").nth(6).waitFor({ state: "detached" });
+  assert.equal(await p.locator(".vision-tile").count(), 6);
+  await click("Add vision");
+  await fill("Caption", "Single vision");
+  await p
+    .locator("dialog input[type=file]")
+    .setInputFiles("review/landscape.png");
+  await save();
+  await p
+    .locator(".vision-tile")
+    .filter({ hasText: "Single vision" })
+    .locator("img")
+    .waitFor();
+  await click("Single vision");
+  await fill("Caption", "A new adventure");
+  await save();
+  await see("A new adventure");
+  // A failed import must leave the previous board intact.
+  await input.setInputFiles([
+    { name: "bad.png", mimeType: "image/png", buffer: Buffer.from("invalid") },
+  ]);
+  await p.getByText(/Import failed/).waitFor();
+  assert.equal(await p.locator(".vision-tile img").count(), 7);
+  await p.getByRole("button", { name: "Reload", exact: true }).click();
   await click("Health 4 of 5");
   await click("Faith 5 of 5");
   await click("Rest 2 of 5");
@@ -501,14 +765,18 @@ try {
     .getByText("Original words by " + legacyPartner, { exact: true })
     .waitFor();
   await press("Overview");
-  await press("Add glass");
-  await old.getByText("1 / 8 glasses", { exact: true }).waitFor();
+  await press("Good");
+  await old
+    .getByRole("button", { name: "Good", exact: true, pressed: true })
+    .waitFor();
   await old.reload();
   await old.getByLabel("Planner date").fill("2027-01-04");
   await press("Elias");
-  await old.getByText("1 / 8 glasses", { exact: true }).waitFor();
+  await old
+    .getByRole("button", { name: "Good", exact: true, pressed: true })
+    .waitFor();
   await press("Vision");
-  await old.locator(".memory img").waitFor();
+  await old.locator(".vision-tile img").waitFor();
   await press("Us");
   await old
     .locator(".line button")
