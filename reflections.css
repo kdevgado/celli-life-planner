@@ -1,4 +1,5 @@
 .card.daily-list {
+  container-type: inline-size;
   --accent: var(--rose);
   background: linear-gradient(
     142deg,
@@ -142,18 +143,23 @@
   width: 18px;
   font-size: 11px;
 }
-@media (max-width: 385px) {
+@container (max-width: 290px) {
   .daily-list header h2 {
     font-size: 22px;
     gap: 6px;
+    text-wrap: balance;
   }
   .daily-list header button {
     gap: 6px;
     padding-inline: 9px;
   }
+}
+@container (max-width: 266px) {
   .daily-list header button svg {
     display: none;
   }
+}
+@media (max-width: 385px) {
   .reflection-editor header {
     gap: 4px;
   }
