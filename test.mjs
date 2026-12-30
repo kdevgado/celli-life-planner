@@ -238,6 +238,29 @@ try {
     ),
   );
   await p.screenshot({ path: "review/elias-mobile.png" });
+  // Production can add a fixed frame alongside the app after the page loads.
+  const addWidget = () =>
+    p.evaluate(() => {
+      const widget = document.createElement("iframe");
+      widget.title = "Example hosting widget";
+      widget.style.cssText =
+        "position:fixed;bottom:0;right:0;height:64px;width:197px;border:0";
+      document.body.append(widget);
+    });
+  const widget = p.locator('body > iframe[title="Example hosting widget"]');
+  await addWidget();
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert(await widget.isVisible());
+  assert(
+    await p.evaluate(
+      () =>
+        document
+          .querySelector(".overview-tile:last-child .card")
+          .getBoundingClientRect().bottom <=
+        document.querySelector("body > iframe").getBoundingClientRect().top,
+    ),
+  );
+  await widget.evaluate((el) => el.remove());
   await p.setViewportSize({ width: 1440, height: 950 });
   assert(!(await p.getByText("Morning walk").count()));
   await see("Sydney");
@@ -247,11 +270,13 @@ try {
   await click("Print / Export");
   async function personalPDF(name, pages) {
     await p.locator(".paper").waitFor();
+    await addWidget();
     await p.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all([...document.images].map((img) => img.decode()));
     });
     await p.emulateMedia({ media: "print" });
+    assert(await widget.isHidden());
     assert.deepEqual(
       await p
         .locator(".sheet,.sheet-body,.sheet-box")
@@ -286,6 +311,8 @@ try {
         ),
     );
     await p.emulateMedia({ media: null });
+    assert(await widget.isVisible());
+    await widget.evaluate((el) => el.remove());
     console.log(name, pages, "A4 landscape");
     return p.locator(".paper").innerText();
   }

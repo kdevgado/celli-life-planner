@@ -604,6 +604,10 @@ dialog form header {
   main {
     padding: 14px;
   }
+  /* Leave room to scroll the final card above the host's floating widget. */
+  body:has(> iframe) main {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
   .bar {
     justify-content: start;
     gap: 6px;

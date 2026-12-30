@@ -465,6 +465,8 @@
     animation: none !important;
     transition: none !important;
   }
+  /* Keep hosting widgets and other content outside the planner off paper. */
+  body > :not(#root),
   aside,
   main > *:not(fieldset),
   main > fieldset > *:not(.paper),

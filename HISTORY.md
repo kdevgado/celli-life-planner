@@ -80,7 +80,8 @@ The earlier prototype was built in the working tree before any feature commits w
 
 37. Received approval to publish the changes through `0ee40cc`. Verified that [the production site](https://celli-life-planner.netlify.app/) was serving GitHub `main` at `c052b43` in Netlify deploy `6b34768817e76435f5f59851`. The reviewed branch was ten commits ahead with no competing changes. Saved a test task on the previous version in an isolated browser profile for the upgrade check.
 38. Built with Node 24. Checked the tracked files and build output for the two personal addresses and checked the build for setup secrets and test data. Reran the browser, layout, simulated sign-in, setup and local policy tests and checked eleven A4 landscape PDF outputs.
-39. Publish through the existing GitHub integration using `main` and `dist`. Keep the current local demo and the same site address. Check the deployed revision, the test task from the previous version, saved layouts, daily lists, sound and the three print previews on the live site.
+39. Published `3c428fa` through the existing GitHub integration using `main` and `dist`. Confirmed Netlify deploy `6b356e714b4f13699f31008f` matched the tested build. An isolated Chrome profile retained the previous version’s task. Checked saving and restoring blocks, both daily lists, sound playback and mute, and screen widths from 320 to 1440 pixels.
+40. Found a floating hosting widget over the first printed sheet and the lower edge of the last phone card. Scoped print output to the planner and reserved scrolling space on narrow screens. Added a browser test with a fixed frame. Verified the adjustment against the hosted page in an isolated Chrome session, including all 25 base sheets across Eliana, Elias and Us. The widget remains visible on screen.
 
 ### Review together
 
