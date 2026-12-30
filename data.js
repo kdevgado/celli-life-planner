@@ -1,4 +1,4 @@
-import { get, set } from "idb-keyval";
+import { del, get, set, update } from "idb-keyval";
 import { partner, legacyPartner, updateLabels } from "./people";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -45,7 +45,19 @@ export async function read(db, space, account) {
 }
 export async function save(db, space, body, version) {
   const row = { body, version: version + 1 };
-  if (!db) return set("life:" + space, row);
+  if (!db) {
+    await update("life:" + space, (current) => {
+      if ((current?.version ?? 0) !== version)
+        throw Error("Another tab changed this planner. Reload and try again.");
+      return row;
+    });
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel("our-life:" + space);
+      channel.postMessage(row.version);
+      channel.close();
+    }
+    return;
+  }
   const { data, error } = await db
     .from("planners")
     .update(row)
@@ -80,4 +92,45 @@ export async function photo(db, path) {
   const { data, error } = await db.storage.from("albums").download(path);
   if (error) throw error;
   return data;
+}
+// Notifications carry no planner state between tabs. Re-read through the
+// usual access checks, and retain focus/reconnect polling as a fallback.
+export function watchPlanner(db, space, notify, status) {
+  if (!db) {
+    if (typeof BroadcastChannel === "undefined") {
+      status("Browser only");
+      return;
+    }
+    const channel = new BroadcastChannel("our-life:" + space);
+    channel.onmessage = notify;
+    status("Live in this browser");
+    return () => channel.close();
+  }
+  let active = true;
+  const channel = db
+    .channel("planner:" + space + ":" + crypto.randomUUID())
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "planners",
+        filter: "space=eq." + space,
+      },
+      notify,
+    )
+    .subscribe((state) => {
+      if (!active) return;
+      status(state === "SUBSCRIBED" ? "Live sync" : "Checking every 15s");
+      if (state === "SUBSCRIBED") notify();
+    });
+  return () => {
+    active = false;
+    db.removeChannel(channel);
+  };
+}
+export async function removePhoto(db, path) {
+  if (!db) return del(path);
+  const { error } = await db.storage.from("albums").remove([path]);
+  if (error) throw error;
 }

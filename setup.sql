@@ -24,6 +24,17 @@ create policy edit_planners on public.planners for update to authenticated
  using (exists(select from public.members m where m.id=auth.uid() and (space=m.name or space='Us')))
  with check (exists(select from public.members m where m.id=auth.uid() and (space=m.name or space='Us')));
 
+-- The planners SELECT policy determines which changes each subscriber receives.
+do $
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'planners'
+  ) then
+    alter publication supabase_realtime add table public.planners;
+  end if;
+end $;
+
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('albums','albums',false,5242880,array['image/jpeg']);
 create policy read_album on storage.objects for select to authenticated using
