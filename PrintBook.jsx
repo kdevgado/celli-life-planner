@@ -55,7 +55,7 @@ const eventLine = (x) =>
     .filter(Boolean)
     .join(" · ");
 
-function Sheet({ page, title, tab, hint, children, layout }) {
+function Sheet({ profile, page, title, tab, hint, children, layout }) {
   return (
     <div className="sheet-slot">
       <section
@@ -63,20 +63,23 @@ function Sheet({ page, title, tab, hint, children, layout }) {
         aria-label={"Sheet " + page + " · " + title}
         data-page={page}
       >
-        {page === 1 ? (
+        {page === 1 && !profile ? (
           children
         ) : (
           <>
             <div className="folio-top">
               <b>
-                {eliana.initials} &amp; {elias.initials}  /  2027
+                {profile
+                  ? profile.initials
+                  : eliana.initials + " & " + elias.initials}
+                  /  2027
               </b>
-              {tabs.map((t) => (
+              {(profile ? personalTabs : tabs).map((t) => (
                 <span key={t} className={t === tab ? "here" : ""}>
                   {t}
                 </span>
               ))}
-              <b>Our life planner</b>
+              <b>{profile ? "Personal planner" : "Our life planner"}</b>
             </div>
             <div className="folio-heading">
               <h2>{title}</h2>
@@ -85,8 +88,12 @@ function Sheet({ page, title, tab, hint, children, layout }) {
             <div className="sheet-body">{children}</div>
             <div className="folio-bottom">
               <b>
-                {eliana.fullName} &amp; {elias.fullName}  /  2027 relationship
-                master plan
+                {profile
+                  ? profile.fullName + "  /  2027 personal planner"
+                  : eliana.fullName +
+                    " & " +
+                    elias.fullName +
+                    "  /  2027 relationship master plan"}
               </b>
               <b>{two(page)}</b>
             </div>
@@ -721,7 +728,7 @@ function continuationPages(root) {
   sample.remove();
   const start =
     Math.max(
-      13,
+      root.closest(".personal") ? 0 : 13,
       ...Array.from(root.querySelectorAll(".sheet:not(.continuation)"), (s) =>
         Number(s.dataset.page),
       ),
@@ -732,7 +739,354 @@ function continuationPages(root) {
   }));
 }
 
-export default function PrintBook({ data, day, monday, Photo, db }) {
+const personalTabs = [
+  "Day",
+  "Week",
+  "Vision",
+  "Life plan",
+  "Goals",
+  "Wellness",
+  "Journal",
+];
+const dayHeading = (d) =>
+  new Date(d + "T12:00").toLocaleDateString("en-AU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+function PersonalBook({
+  data,
+  day,
+  monday,
+  profile,
+  storageSpace,
+  db,
+  Photo,
+  filter,
+  blank,
+}) {
+  const { tasks, goals, plan, photos, notes, days = {}, steps = {} } = data;
+  const dates = nums(7).map((i) => {
+    const date = new Date(monday + "T00:00:00Z");
+    date.setUTCDate(date.getUTCDate() + i);
+    return date.toISOString().slice(0, 10);
+  });
+  const events = [...data.events].sort((a, b) =>
+    (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")),
+  );
+  const on = (arr, dt) => arr.filter((x) => x.date === dt);
+  const tick = (x) => (x.done ? "✓ " : "○ ") + x.title;
+  const list = (arr, format) => arr.map(format).join("\n");
+  const habits = ["Prayer", "Movement", "Reading"];
+  const journal = notes[day] || {};
+  const printDay = blank ? "Date __________________" : dayHeading(day);
+  const when = blank
+    ? "Week beginning __________________"
+    : "Week of " + dayHeading(monday);
+  const sections = [];
+  function sheet(tab, title, hint, layout, children) {
+    const number = sections.length + 1;
+    if (filter === tab || (filter === "All" && tab !== "Journal")) {
+      sections.push(
+        <Sheet
+          key={number}
+          profile={profile}
+          page={number}
+          title={title}
+          tab={tab}
+          hint={hint}
+          layout={layout}
+        >
+          {children}
+        </Sheet>,
+      );
+    } else sections.push(null);
+  }
+  const entries = on(tasks, day);
+  sheet(
+    "Day",
+    profile.firstName + "’s day",
+    printDay,
+    "personal-day",
+    <>
+      <Box tone="pink" title="My priorities">
+        {nums(3).map((i) => {
+          const t = entries.filter((x) => x.star)[i];
+          return (
+            <Ruled key={i} label={two(i + 1)} lines={4} value={t && tick(t)} />
+          );
+        })}
+      </Box>
+      <Box>
+        <Ruled
+          label="To-do list"
+          lines={14}
+          value={list(
+            entries.filter((x) => !x.star),
+            tick,
+          )}
+        />
+        <Ruled label="Focus session" lines={3} />
+      </Box>
+      <Box tone="sand">
+        <Ruled
+          label="Schedule"
+          lines={11}
+          value={list(on(events, day), eventLine)}
+        />
+        <Ruled label="One thing to remember" lines={4} />
+      </Box>
+    </>,
+  );
+  sheet(
+    "Week",
+    "My week",
+    when,
+    "personal-week",
+    <>
+      {dates.map((dt, i) => (
+        <Box
+          title={
+            blank || !dt.startsWith("2027")
+              ? [
+                  "Monday",
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday",
+                  "Friday",
+                  "Saturday",
+                  "Sunday",
+                ][i]
+              : dayHeading(dt)
+          }
+          tone={i % 2 ? "" : "pink"}
+          key={dt}
+        >
+          <Ruled
+            label="Calendar"
+            lines={3}
+            step={6}
+            value={list(on(events, dt), eventLine)}
+          />
+          <Ruled
+            label="Tasks"
+            lines={4}
+            step={6}
+            value={list(on(tasks, dt), tick)}
+          />
+        </Box>
+      ))}
+      <Box title="Next week" tone="sand">
+        <Ruled label="Make time for" lines={7} />
+      </Box>
+    </>,
+  );
+  for (let offset = 0; offset < Math.max(1, photos.length); offset += 6) {
+    sheet(
+      "Vision",
+      "My vision board",
+      profile.fullName + "  /  2027",
+      "individual-vision",
+      <>
+        <Box tone="pink" className="sheet-wide">
+          <Ruled
+            label="My vision"
+            lines={1}
+            value={[
+              data.board?.title,
+              data.board?.motto || plan.Identity || plan.Values,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+        </Box>
+        {nums(6).map((i) => {
+          const x = photos[offset + i];
+          return (
+            <Box key={i}>
+              <div className="photo-window">
+                {x?.path ? (
+                  <Photo item={x} key={x.path} space={storageSpace} db={db} />
+                ) : (
+                  <>
+                    <Camera />
+                    Photo or sketch
+                  </>
+                )}
+              </div>
+              <Ruled lines={1} value={x?.title} />
+            </Box>
+          );
+        })}
+      </>,
+    );
+  }
+  sheet(
+    "Life plan",
+    "My 2027 master plan",
+    "What do I want this year to look like?",
+    "personal-plan",
+    [
+      "Identity",
+      "Values",
+      "Faith",
+      "Career",
+      "Study",
+      "Health",
+      "Finances",
+      "Personal growth",
+      "Family",
+      "Home",
+      "Joy",
+      "Other intentions",
+    ].map((key, i) => (
+      <Box tone={i % 3 === 0 ? "pink" : i % 3 === 2 ? "sand" : ""} key={key}>
+        <Ruled label={key} value={plan[key]} lines={4} />
+      </Box>
+    )),
+  );
+  for (let offset = 0; offset < Math.max(1, goals.length); offset += 3) {
+    sheet(
+      "Goals",
+      "Goals & milestones",
+      "My next actions and quarterly milestones.",
+      "individual-goals",
+      nums(3).map((i) => {
+        const g = goals[offset + i];
+        return (
+          <Box
+            key={i}
+            title={
+              "Goal " +
+              two(offset + i + 1) +
+              (g
+                ? "  /  " +
+                  g.period +
+                  " · " +
+                  pct(g.actions.map((a) => a.done)) +
+                  "% done"
+                : "")
+            }
+            tone={["pink", "", "sand"][i]}
+          >
+            <Ruled label="My goal" lines={2} value={g?.title} />
+            <Ruled label="Why it matters" lines={2} value={g?.reason} />
+            <Ruled
+              label="Lead actions"
+              lines={4}
+              value={g && list(g.actions, tick)}
+            />
+            <Ruled
+              label="Quarterly milestones"
+              lines={4}
+              value={
+                g &&
+                g.steps
+                  .map((s, j) => (s ? "Q" + (j + 1) + " · " + s : ""))
+                  .filter(Boolean)
+                  .join("\n")
+              }
+            />
+            <Ruled label="Due" lines={1} value={g && shortDate(g.date)} />
+          </Box>
+        );
+      }),
+    );
+  }
+  sheet(
+    "Wellness",
+    "My weekly check-in",
+    when,
+    "personal-wellness",
+    <>
+      <Box title="Daily rhythms" className="sheet-wide">
+        <table>
+          <thead>
+            <tr>
+              <th>Habit</th>
+              {dates.map((dt, i) => (
+                <th key={dt}>
+                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...habits, "Mood", "Steps"].map((h, i) => (
+              <tr key={h}>
+                <th>{h}</th>
+                {dates.map((dt) => (
+                  <td key={dt}>
+                    {!dt.startsWith("2027")
+                      ? ""
+                      : i === 3
+                        ? days[dt]?.mood
+                        : i === 4
+                          ? steps[dt]?.count
+                          : days[dt]?.[i]
+                            ? "✓"
+                            : ""}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Box>
+      <Box tone="pink">
+        <Ruled label="What helped me this week?" lines={6} />
+      </Box>
+      <Box tone="sand">
+        <Ruled label="What will I make space for?" lines={6} />
+      </Box>
+    </>,
+  );
+  sheet(
+    "Journal",
+    "My private journal",
+    printDay + "  /  Personal only",
+    "personal-journal",
+    <>
+      <Box tone="pink">
+        <Ruled label="Gratitude" lines={8} value={journal.Gratitude} />
+        <Ruled label="I AM" lines={8} value={journal["I AM"]} />
+      </Box>
+      <Box>
+        <Ruled label="Reflection" lines={17} value={journal.Reflection} />
+      </Box>
+      <Box tone="sand">
+        <Ruled
+          label="How I felt"
+          lines={5}
+          value={[
+            days[day]?.mood,
+            ...(days[day]?.feelings || []),
+            days[day]?.moodNote,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        />
+        <Ruled
+          label="Weekly review"
+          lines={10}
+          value={notes["Review " + monday]}
+        />
+      </Box>
+    </>,
+  );
+  return sections;
+}
+
+export default function PrintBook({
+  data,
+  day,
+  monday,
+  Photo,
+  db,
+  profile,
+  storageSpace,
+}) {
+  const Book = profile ? PersonalBook : Workbook;
   const [filter, choose] = useState("All"),
     [blank, setBlank] = useState(false),
     [extra, setExtra] = useState([]),
@@ -802,16 +1156,23 @@ export default function PrintBook({ data, day, monday, Photo, db }) {
             value={filter}
             onChange={(e) => choose(e.target.value)}
           >
-            <option value="All">All sheets</option>
-            {Object.keys(groups).map((s) => (
-              <option key={s}>{s}</option>
-            ))}
+            <option value="All">
+              {profile ? "All except journal" : "All sheets"}
+            </option>
+            {!profile &&
+              Object.keys(groups).map((s) => <option key={s}>{s}</option>)}
             <optgroup label="Individual sheets">
-              {index.map(([label], i) => (
-                <option value={label} key={label}>
-                  {two(i + 1)}  {label}
-                </option>
-              ))}
+              {profile
+                ? personalTabs.map((tab) => (
+                    <option key={tab} value={tab}>
+                      {tab === "Journal" ? "Private journal only" : tab}
+                    </option>
+                  ))
+                : index.map(([label], i) => (
+                    <option value={label} key={label}>
+                      {two(i + 1)}  {label}
+                    </option>
+                  ))}
             </optgroup>
           </select>
           <label>
@@ -830,6 +1191,14 @@ export default function PrintBook({ data, day, monday, Photo, db }) {
         </button>
       </div>
       <div className="print-note" role="status">
+        {profile && (
+          <p>
+            {profile.fullName} ·{" "}
+            {filter === "Journal"
+              ? "Private entry and mood notes will print."
+              : "Journal entries and mood notes are excluded."}
+          </p>
+        )}
         <b>
           {count} {count === 1 ? "sheet" : "sheets"} · A4 landscape · 297 × 210
           mm
@@ -838,8 +1207,8 @@ export default function PrintBook({ data, day, monday, Photo, db }) {
         {extra.length > 0 && "Long entries continue in full on extra sheets."}
       </div>
       <div className="paper" ref={root}>
-        <Workbook
-          {...{ day, monday, db, Photo, filter, blank }}
+        <Book
+          {...{ day, monday, db, Photo, filter, blank, profile, storageSpace }}
           data={
             blank
               ? {
@@ -857,7 +1226,8 @@ export default function PrintBook({ data, day, monday, Photo, db }) {
           <Sheet
             page={page}
             key={page}
-            title="Our notes"
+            profile={profile}
+            title={profile ? "My notes" : "Our notes"}
             layout="continuation"
             tab="Review"
             hint="Full entries from the marked spaces in our planner."

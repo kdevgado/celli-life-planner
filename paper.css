@@ -473,7 +473,7 @@
     display: none !important;
   }
   body:not(:has(.paper))::before {
-    content: "Open Us → Print / Export in Our Life to choose your shared sheets.";
+    content: "Open Print / Export in Our Life to choose your sheets.";
     display: block;
     margin: 20mm;
   }
@@ -505,4 +505,65 @@
     transform: none;
     width: 100%;
   }
+}
+.personal .paper {
+  --plum: var(--wine);
+  --rule: color-mix(in srgb, var(--wine) 28%, white);
+  --canvas: white;
+  --brass: #bd8a3d;
+}
+.personal .sheet {
+  color: var(--text);
+}
+.personal .sheet .pink {
+  background: var(--wash);
+}
+.personal .folio-top,
+.personal .folio-heading,
+.personal .folio-bottom {
+  color: var(--muted);
+}
+.personal-week .sheet-body {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+}
+.personal-week .sheet-box {
+  padding: 3.8mm;
+}
+.personal-week .rules {
+  font-size: 9pt;
+}
+.personal-plan .sheet-body {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 1fr);
+}
+.individual-vision .sheet-body {
+  grid-template-rows: 22mm 1fr 1fr;
+}
+.individual-vision .sheet-box {
+  padding: 3mm;
+}
+.individual-vision .photo-window {
+  background: var(--wash);
+}
+.personal-wellness .sheet-body {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 85mm 1fr;
+}
+.personal-wellness table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+.personal-wellness th,
+.personal-wellness td {
+  border: 0.25mm solid var(--rule);
+  height: 11mm;
+  text-align: center;
+}
+.personal-wellness thead {
+  background: var(--wash);
+}
+.personal-wellness th {
+  color: var(--wine);
 }
