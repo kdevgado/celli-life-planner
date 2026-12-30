@@ -1481,7 +1481,10 @@ function Planner({ user: account, db, accountId }) {
                 </button>
               )}
             </div>
-            {home && layout.weather === "banner" && weatherCard}
+            {home &&
+              layout.weather === "banner" &&
+              !layout.hidden.includes("weather") &&
+              weatherCard}
             {!home && datePicker}
           </div>
           {home && (

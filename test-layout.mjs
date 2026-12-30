@@ -225,8 +225,41 @@ try {
   await p.keyboard.press("Escape");
   await p.mouse.up();
   await btn("Cancel").waitFor();
+  // dnd-kit consumes clicks immediately following a drag, including a cancel.
+  await p.waitForTimeout(100);
   assert.equal((await order())[0], "priorities");
   await click("Cancel");
+  // The picker can start completely blank without changing the stored order.
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const reordered = await order();
+  const check = (name) => p.getByRole("checkbox", { name, exact: true });
+  await click("Customize");
+  await click("Choose blocks");
+  await p.screenshot({ path: "review/block-picker.png" });
+  await audit();
+  await check("Weather").uncheck();
+  assert.equal(await p.getByLabel("Weather placement").inputValue(), "off");
+  await check("Weather").check();
+  assert.equal(await p.getByLabel("Weather placement").inputValue(), "banner");
+  await click("Hide all");
+  assert.deepEqual(await order(), []);
+  await save();
+  await p.reload();
+  await btn("Customize").waitFor();
+  await p.locator(".empty-layout").waitFor();
+  assert.equal(await p.locator(".conditions").count(), 0);
+  await p.setViewportSize({ width: 320, height: 820 });
+  await click("Customize");
+  await click("Choose blocks");
+  await fits();
+  await check("Steps").check();
+  assert.deepEqual(await order(), ["steps"]);
+  await click("Hide Steps");
+  assert(!(await check("Steps").isChecked()));
+  await click("Show all");
+  await save();
+  assert.deepEqual(await order(), reordered);
+  await p.locator(".hero .conditions").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Overview drag, touch controls, keyboard, visibility, reset, persistence and per-space layouts passed.",

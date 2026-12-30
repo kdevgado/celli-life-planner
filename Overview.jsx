@@ -22,6 +22,8 @@ import {
   ArrowUp,
   Check,
   EyeOff,
+  ListChecks,
+  ChevronDown,
   GripVertical,
   RotateCcw,
   CloudSun,
@@ -43,16 +45,14 @@ export function overviewLayout(blocks, saved, shared) {
       : [];
   const order = [...new Set([...valid(saved?.order), ...all])];
   const hidden = valid(saved?.hidden);
-  const weather = shared
-    ? "off"
-    : ["card", "off"].includes(saved?.weather)
-      ? saved.weather
-      : "banner";
-  const active = order.filter((id) => id !== "weather" || weather === "card");
+  // Earlier layouts stored "off" as a placement. Keep visibility separate
+  // so bringing Weather back also restores its position in the greeting or grid.
+  if (!shared && saved?.weather === "off" && !hidden.includes("weather"))
+    hidden.push("weather");
   return {
     order,
-    hidden: active.every((id) => hidden.includes(id)) ? [] : hidden,
-    weather,
+    hidden,
+    weather: shared ? "off" : saved?.weather === "card" ? "card" : "banner",
   };
 }
 
@@ -184,7 +184,6 @@ function Tile({
               <button
                 type="button"
                 title="Hide block"
-                disabled={total === 1}
                 aria-label={"Hide " + block.label}
                 onClick={hide}
               >
@@ -225,6 +224,7 @@ export function OverviewGrid({
 }) {
   const grid = useRef(null);
   const heading = useRef(null);
+  const [choosing, setChoosing] = useState(false);
   const [drag, setDrag] = useState(null);
   const dragRef = useRef(null);
   const [landing, land] = useState(null);
@@ -236,7 +236,7 @@ export function OverviewGrid({
   const { order, hidden, weather } = layout;
   const eligible = order.filter((id) => id !== "weather" || weather === "card");
   const items = eligible.filter((id) => !hidden.includes(id));
-  const parked = eligible.filter((id) => hidden.includes(id));
+  const parked = order.filter((id) => hidden.includes(id));
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, {
@@ -322,10 +322,11 @@ export function OverviewGrid({
         );
       }
     }
-  }, [items.join(), editing, drag, landing]);
+  }, [items.join(), hidden.join(), weather, editing, drag, landing]);
   useEffect(() => {
     if (!editing || busy) return;
     confirmSave(false);
+    setChoosing(false);
     say("");
     land(null);
     window.scrollTo(0, 0);
@@ -381,11 +382,14 @@ export function OverviewGrid({
     sound(shown ? "reveal" : "hide");
     say(blocks[id].label + (shown ? " shown" : " hidden"));
   }
+  function chooseAll(show) {
+    snapshotPositions();
+    change({ ...layout, hidden: show ? [] : order });
+    sound(show ? "reveal" : "hide");
+    say(show ? "All blocks shown" : "All blocks hidden");
+  }
   function setWeather(value) {
-    if (value !== "card" && items.length === 1 && items[0] === "weather") {
-      say("Show another block before removing weather from the grid.");
-      return;
-    }
+    if (value === "off") return toggle("weather");
     snapshotPositions();
     change({
       ...layout,
@@ -461,6 +465,14 @@ export function OverviewGrid({
             </div>
           </div>
           <div className="layout-options">
+            <button
+              className="pick-blocks"
+              aria-expanded={choosing}
+              aria-controls="block-choices"
+              onClick={() => setChoosing(!choosing)}
+            >
+              <ListChecks /> Choose blocks <ChevronDown />
+            </button>
             <p>
               Drag a card or use its arrows to move it.{" "}
               {shared
@@ -473,7 +485,7 @@ export function OverviewGrid({
                 Weather
                 <select
                   aria-label="Weather placement"
-                  value={weather}
+                  value={hidden.includes("weather") ? "off" : weather}
                   onChange={(e) => setWeather(e.target.value)}
                 >
                   <option value="banner">In greeting</option>
@@ -483,7 +495,49 @@ export function OverviewGrid({
               </label>
             )}
           </div>
-          {parked.length > 0 && (
+          <section
+            id="block-choices"
+            className="block-picker"
+            hidden={!choosing}
+            aria-label="Block visibility"
+          >
+            <div className="picker-head">
+              <div>
+                <h2>
+                  {order.length - hidden.length} of {order.length} selected
+                </h2>
+                <small>
+                  Uncheck a block to hide it. Your entries stay saved.
+                </small>
+              </div>
+              <button onClick={() => chooseAll(true)} disabled={!hidden.length}>
+                Show all
+              </button>
+              <button
+                onClick={() => chooseAll(false)}
+                disabled={hidden.length === order.length}
+              >
+                Hide all
+              </button>
+            </div>
+            <div className="picker-grid">
+              {order.map((id) => {
+                const { label, icon: Icon } = blocks[id];
+                return (
+                  <label key={id} className="line">
+                    <Icon />
+                    <span>{label}</span>
+                    <input
+                      type="checkbox"
+                      checked={!hidden.includes(id)}
+                      onChange={() => toggle(id)}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+          {!choosing && parked.length > 0 && (
             <div className="parked">
               <small>Hidden</small>
               {parked.map((id) => (
@@ -551,6 +605,17 @@ export function OverviewGrid({
           </div>
         </SortableContext>
       </DndContext>
+      {!items.length && (
+        <section className="card full empty-layout">
+          <ListChecks aria-hidden="true" />
+          <h2>No cards on this overview</h2>
+          <p>
+            {editing
+              ? "Select a block above to bring it back."
+              : "Open Customize and choose the blocks you’d like to see."}
+          </p>
+        </section>
+      )}
       {saved && !editing && (
         <div role="status" className="saved-layout">
           <Heart />
