@@ -76,4 +76,17 @@ The earlier prototype was built in the working tree before any feature commits w
 35. `4d40c94` adjusted small layouts after reviewing a two-card dashboard. One card is centred, two standard cards share the row, and narrow screens stack them. Checked a shared Overview with just the two new cards at 1320, 820 and 390 pixels.
 36. Rebuilt the production files, refreshed Android and checked iOS project preparation. The setup simulation, local database policy checks, layout and phone tests, Chrome suite and eleven A4 landscape PDF checks passed. Verified the local preview has ten choices in each personal space including weather and nine in Us. No live project, real phone connection or Netlify deployment was made in this update.
 
+## Approved Overview release
+
+37. Received approval to publish the changes through `0ee40cc`. Verified that [the production site](https://celli-life-planner.netlify.app/) was serving GitHub `main` at `c052b43` in Netlify deploy `6b34768817e76435f5f59851`. The reviewed branch was ten commits ahead with no competing changes. Saved a test task on the previous version in an isolated browser profile for the upgrade check.
+38. Built with Node 24. Checked the tracked files and build output for the two personal addresses and checked the build for setup secrets and test data. Reran the browser, layout, simulated sign-in, setup and local policy tests and checked eleven A4 landscape PDF outputs.
+39. Publish through the existing GitHub integration using `main` and `dist`. Keep the current local demo and the same site address. Check the deployed revision, the test task from the previous version, saved layouts, daily lists, sound and the three print previews on the live site.
+
+### Review together
+
+- On your own phones, try holding and dragging a card, showing and hiding blocks, and switching sounds off. Choose the layout you each prefer and agree on the layout for Us.
+- Use sample entries to check which reflections belong in Us. In this demo, everyone using the same browser profile can open all three spaces. Other devices have separate demo data.
+- Print one A4 landscape sheet at actual size to check the margins on your printer.
+- Before using real personal data, complete the [private account setup](README.md#set-up-a-new-free-supabase-project) and verify access from both accounts. The signed phone apps need separate permission checks for Apple Health and Health Connect.
+
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
