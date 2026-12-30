@@ -52,4 +52,9 @@ The earlier prototype was built in the working tree before any feature commits w
 21. Verified 11 PDF outputs with PDFium, including six Elias sheets, seven Eliana sheets for a seven-photo import, a private journal, blank copies, shared sections and long text. Saved separate clean blank PDFs in `review/printables/` and a five-file archive at `review/Our-Life-2027-A4.zip`. Generated artifacts stay local.
 22. Updated [the setup guide](README.md) with account, phone, weather, task sync and printing instructions. This branch is a local review build. No new live release was made. Two real Supabase accounts, device builds, health permission checks and a physical printer are still outstanding. The simulated clients and temporary database check app logic only.
 
+## Personal dashboard release
+
+23. Received approval to deploy the dashboard updates. Confirmed the existing [Netlify production site](https://celli-life-planner.netlify.app/) was serving `4d1ee95` from this repository's `main` branch. The previous production deploy ID was `6b3438347fd359c7b6c6390e`. The reviewed branch through `31c94d5` was seven commits ahead with no competing remote changes.
+24. Release through the linked GitHub branch using the existing Node 24 build and `dist` publish directory. This release retains the browser-local demo and does not change Supabase settings or install native phone apps. Generated PDFs, local planner data, mobile projects and signing material are outside the published build. For verification, match the production commit to `main`, open both themes and Us, and check the individual and shared A4 exports on the live origin.
+
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
