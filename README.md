@@ -19,13 +19,23 @@ Open the local URL Vite prints. The original empty start.py remains untouched. I
 - Use Today & Week or Calendar to add time blocks. Use the weekly list to change the selected day. A dot marks a day with tasks or events.
 - The welcome illustration plays once when you open the planner. Tap it, choose Skip intro or press Escape to continue. Use Replay welcome in the sidebar to see it again. The system reduced-motion setting skips automatic playback.
 - The focus session is 25 minutes. It uses a saved end time, so returning after closing the tab shows the remaining time.
-- Use the pencil on Hydration to change the target for your space. The default is eight glasses. Toggling the weekly circle sets that date to the target or zero. Use the glass controls for precise changes.
+- Choose a face in Mood check-in. Select any feelings and save the optional note. Faces and feelings save on selection. Use a weekday to revisit it or Clear check-in to remove that date’s mood, feelings and note. The weekly habits are prayer, movement and reading. Older water entries are ignored and excluded from progress.
+- In Vision, use Add photos to select several pictures together, or Add vision to add a captioned photo or text. Every item in your personal Vision collection appears on that board, including earlier uploads. Camera rolls, the other planner and Us are excluded. Choose Personalise board to set a title, a motto and a collage or gallery layout. Open any tile to edit or remove it. Use JPEG or PNG if your browser cannot decode a phone photo.
+- The weather card defaults to Sydney. Use the city button to search, then choose a result. [Open-Meteo](https://open-meteo.com/en/docs) provides modelled current conditions, Celsius highs and lows, and the city's local reading time. The card checks every 15 minutes while visible, on return and on request. An unavailable update is labelled. The [city search](https://open-meteo.com/en/docs/geocoding-api) sends search text to Open-Meteo and the forecast sends city coordinates. No GPS permission is requested. The selected city stays on this device for that profile.
+- Weather and Steps follow the actual day. Tasks, check-ins, printouts and calendar entries follow the planner date. Use Enter steps or change goal to log a total for today and set your daily target. The initial goal is 8,000. See [phone setup](#phone-step-sync) for optional device imports.
+- The to-do list belongs to Our Life. Open two tabs at the same address to see local changes without reloading. Personal and shared lists stay separate. Cross-device updates require the account setup below. There is no integration with Apple Reminders or Google Tasks.
 - Vision and Habits & wellness share a monthly Life balance flower. Each rating grows a petal. Tap your current rating again to clear it. These personal ratings stay out of Us.
 - A goal's percentage counts completed lead actions. Overall goal progress counts actions across goals. The shared planner allows three goals. Use the goal pencil for milestones and Roadmap pencils for quarterly themes.
 - Write saves daily prompts and a Monday-based weekly review. Shared check-ins use the selected month. Photos are resized to 1400 pixels on the longest edge and stored as JPEG. Keep originals separately.
 - In Us, mark moments in This week together. They reset at the start of each Monday-based week, and you can revisit them by changing the date. Another cycles through date ideas. Plan date opens an event you can change before saving.
 - Add photos and notes in Memories. The shared overview shows the selected month’s photos and captions. Use Master plan → Photos for our plan to choose shared memory photos for the cover, vision board and year in review.
 - In Master plan, expand a prompt group to read the saved responses or use its pencil to write. The Eliana and Elias columns on the shared pages contain only text entered in Us. The year-end questions are in Year in review.
+
+## Print an individual planner
+
+Open Eliana or Elias, choose the date, then Print / Export. All except journal creates six base sheets for the day, Monday-based week, Vision, life plan, goals and wellness. The layouts use the owner's colours. Vision adds another sheet for each group of six images or entries. Goals adds one for each group of three. Individual sections and a blank version are available.
+
+Wellness includes the week's moods and recorded step counts. Only **Private journal only** prints the selected date's journal, mood note, feelings and the weekly review. Check the preview before saving or sharing a file. Use the same landscape settings below for all three planners. Print from a desktop browser for the tested PDF path.
 
 ## Print your relationship planner
 
@@ -41,10 +51,12 @@ First and last names are defined separately in `people.js`. The existing storage
 
 Existing installations keep the second member’s original database row, local storage key and album paths. The planner displays Elias and recognises existing task and goal owners, relationship answers and check-ins. Keep the same browser profile and local address to reach local entries. For older Supabase projects use the stored member name in the SQL checks below and leave existing identifiers unchanged. Never rerun setup.sql against a populated database.
 
+For an existing installation with the membership and RLS policies already in place, run only `enable-realtime.sql` in SQL Editor to publish planner updates. Check both the publication and policies before testing. See [Supabase Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes).
+
 For a new installation use a fresh Supabase project. Test with disposable accounts and sample records first. The SQL assumes an empty project without existing permissive policies. Follow the [Supabase key guide](https://supabase.com/docs/guides/getting-started/api-keys), [row security guide](https://supabase.com/docs/guides/database/postgres/row-level-security) and [storage policy guide](https://supabase.com/docs/guides/storage/security/access-control).
 
 1. In Supabase Authentication enable email/password. Disable public sign-ups. In Users use Add user → Create new user twice, once per email. Each person should enter a unique password privately. Confirm both addresses through the admin flow after checking ownership. Record the two user UUIDs. The current app has password sign-in only. Account creation and recovery require the project administrator.
-2. In SQL Editor paste setup.sql. Replace ELIANA_UUID and ELIAS_VALOR_UUID with the matching UUIDs, retaining the quotes. Run once. Verify both members, the three planners and the private albums bucket. Ensure the Data API is enabled for public.
+2. In SQL Editor paste setup.sql. Replace ELIANA_UUID and ELIAS_VALOR_UUID with the matching UUIDs, retaining the quotes. Run once. Verify both members, the three planners and the private albums bucket. Verify that public.planners is in the supabase_realtime publication. Ensure the Data API is enabled for public.
 3. Copy the Project URL and publishable key from Connect or project settings into an untracked .env.local in the project root.
 
 ```dotenv
@@ -53,10 +65,14 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME
 ```
 
 4. Restart Vite. With either variable present the app requires cloud configuration. Never put secret keys, service-role credentials, account passwords or database URLs in Vite variables. Browser builds expose VITE_ values.
-5. Sign in using two separate browser profiles. Only the linked personal space and Us should appear. Refreshes occur on window focus and every 15 seconds while no editor is open. Each space uses one versioned JSON document. If a concurrent save fails, copy unsaved text before reloading and reapply it. There is no offline cloud queue. A failed save after upload can leave an unused private object. Review storage before deleting any unused files.
+5. Sign in using two separate browser profiles. Only the linked personal space and Us should appear. A subscription to updates for the active space triggers a fresh read through RLS. The planner also refreshes on window focus and every 15 seconds. Refreshes pause while a dialog is open or a save is in progress and resume when it ends. Each space uses one versioned JSON document. If a concurrent save fails, copy unsaved text before reloading and reapply it. There is no offline cloud queue. A failed save after upload can leave an unused private object. Review storage before deleting any unused files.
 6. Run the isolation checks below before entering personal data. Use a separate fresh production project for real accounts or repeat the setup with those accounts on a clean project.
 
 ### Two-account acceptance checks
+
+Run `npm run test:policies` first. It runs setup.sql and the repeatable publication migration in disposable PostgreSQL via PGlite, with simulated roles, subjects and storage metadata. It checks private and Us updates, restricted album access, version conflicts, anonymous access and an unlinked user. This cannot verify deployed Auth, the Storage API, WebSocket delivery or a physical device.
+
+- Sign in to the same test identity on two separate devices. Keep both on Overview with the same date and no editor open. Add, edit, complete and delete a task. Verify each change appears promptly on the other screen without refreshing or waiting for the 15-second fallback. Repeat in Us with one account on each device, then on the second personal identity. A subscription indicator alone cannot confirm delivery.
 
 - In separate profiles create distinct private tasks, journal markers and vision photos. Verify both after reload. Add a shared goal, event and memory photo as Eliana. Check that Elias can see and edit them. Verify the changes back in Eliana's browser. Confirm the shared PDF contains neither journal marker.
 - Verify enforcement independently of the UI. In Supabase SQL Editor run the following as a single transaction with the first account UUID substituted. Repeat for the second account, swapping the stored identifiers `Eliana` and `Elias Valor`. Expect exactly the signed-in name plus Us, no rows from the attempted update and no partner photo paths. Make sure the partner has uploaded a photo before testing.
@@ -77,9 +93,28 @@ rollback;
 
 Once the approved hosted version is configured, open the site on your own device. Sign in with your own registered email and password. If you see Local demo, stop before entering private information. Choose Elias for private entries or Us to share. Sign out on shared devices. No Netlify or Supabase dashboard access is needed.
 
+## Phone step sync
+
+The website supports manual entries and can show totals saved by the signed-in app. Installing the website as a home-screen shortcut does not give it access to the phone's health store. The mobile builds use [Capacitor Health](https://github.com/Cap-go/capacitor-health), [Apple HealthKit](https://developer.apple.com/documentation/healthkit) for Eliana and [Health Connect](https://developer.android.com/health-and-fitness/health-connect/read-data) for Elias.
+
+### Prepare the mobile projects
+
+1. Verify the Supabase test setup and isolation above. On each development computer use the same repository, Node 24, `npm ci` and the two public test project values in `.env.local`. The compiled apps bundle those values and the current web code. The local demo disables phone readings. Keep passwords and all signing files outside Git.
+2. **Eliana's iPhone** requires a Mac with Xcode and an Apple signing team that can provision HealthKit. On that Mac run `npm run mobile:ios` and then `npx cap open ios`. Select the App target, set the team and a unique bundle identifier, and check Signing & Capabilities for HealthKit. Check that the App target uses `App/App.entitlements` and Info.plist has the step read description. Run the app on the paired iPhone with iOS 16 or later. Open Health and confirm that Steps has a reading for today.
+3. **Elias's Android** requires Android Studio, the Android SDK with platform 37 for this project and a compatible phone with Health Connect available. Run `npm run mobile:android` then `npx cap open android`. Let Gradle sync, inspect the merged manifest to ensure the only health permission is `android.permission.health.READ_STEPS`, and run on the connected phone. Check that Health Connect is enabled and a step source has recorded data for today.
+4. Run the corresponding mobile script again when web code or public settings change. It builds the web files and creates or updates the local native project, then runs Capacitor sync. Build and install the updated app on the phone. The generated `ios/` and `android/` folders are ignored. Track any lasting changes to the templates in `mobile.mjs`. A Netlify deployment alone does not update installed apps.
+
+### Connect, check and disconnect
+
+Sign in with the matching personal account. Open Steps on Overview or Habits & wellness. Read [Step privacy](public/privacypolicy.html), choose Connect Apple Health or Connect Health Connect and allow reading steps only. Use Sync now to retry. If the total is missing, check the phone's permissions and step source before retrying. Manual entry is available while disconnected.
+
+The app requests an aggregate from local midnight to now. It stores the date, daily count, source and update time in the personal planner when first connected or when the reading changes. It checks on opening the card's page, returning to the foreground and every five minutes while that page is open and visible. There is no continuous background service or historical backfill. A new reading replaces that day's total, including any manual value. The goal remains editable.
+
+Check the total against the phone and a second signed-in browser. Deny permission and confirm a previously saved count survives. Check both personal accounts, verify that neither the other person's space nor Us contains those totals, and test a manual value and a changed goal. **Disconnect** stops automatic checks on that device. Revoke the health permission in phone settings too. Use Enter steps or change goal → Remove saved totals to delete planner counts. Disconnect other linked devices first so they cannot re-import. Original phone records are unaffected.
+
 ## Build and release
 
-Run `npm run build` then `npm test` with cloud variables absent. The test launches an isolated Chrome profile against dist via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release. Theme tokens are in style.css. The hero illustration is hills.svg. Moments.jsx and moments.css contain the welcome and dashboard interactions. PrintBook.jsx and paper.css define print and preview layouts. workbook.js shares the prompts between the editor and the paper sheets.
+Run `npm run build` then `npm test` with cloud variables absent. Run `npm run test:policies` for the disposable SQL checks and `npm run test:phone` for the signed-in interface. The phone test builds a separate copy under review/ and uses local responses for Auth, database requests, Realtime and native step readings. It cannot verify a live project or phone. The main browser test launches an isolated Chrome profile against dist via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release. Shared styles are in style.css. Personal theme variables, card layouts and transitions are in personal.css. The shared header uses hills.svg. Personal.jsx and Weather.jsx contain the personal cards, phone.js handles the step query and data.js manages versioned persistence and refreshes. Moments.jsx and moments.css contain the welcome and dashboard interactions. PrintBook.jsx and paper.css define print and preview layouts. workbook.js shares the prompts between the editor and the paper sheets.
 
 After explicit release approval, connect the reviewed Git branch to the intended Netlify site or merge into its configured production branch. Check the linked repository and branch before pushing. Use the repo root, npm run build and dist as configured in netlify.toml. Set the two public variables above in the intended Netlify build context. Rebuild after any variable change. Verify the login screen, account isolation and paper output on the approved build. No application server or Netlify functions are required.
 
