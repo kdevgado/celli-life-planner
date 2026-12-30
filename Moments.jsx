@@ -256,30 +256,6 @@ export function DateIdeas({ plan }) {
   );
 }
 
-export function Water({ value, target }) {
-  return (
-    <div
-      className="pool"
-      role="img"
-      aria-label={value + " of " + target + " glasses"}
-    >
-      <div
-        className="water-level"
-        hidden={!value}
-        style={{ height: Math.min(100, (100 * value) / target) + "%" }}
-      >
-        <svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 10Q25-4 50 10T100 10T150 10T200 10V20H0Z" />
-          <path d="M0 10Q25 24 50 10T100 10T150 10T200 10V20H0Z" />
-        </svg>
-        {!!value && <i key={value} />}
-      </div>
-      <b>
-        {value} / {target} glasses
-      </b>
-    </div>
-  );
-}
 const areas = [
   ["Faith", "#ce8491"],
   ["Health", "#7a9e85"],

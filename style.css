@@ -17,11 +17,7 @@
   color: var(--text);
   background: var(--bg);
 }
-.sage {
-  --wine: #395948;
-  --pale: #dfebe3;
-  --rose: #66937a;
-}
+
 .shared {
   --wine: #743c44;
   --pale: #f4e7d5;
@@ -183,9 +179,7 @@ header,
 .quick,
 .controls,
 .focus,
-.drink,
-.rings,
-.moods {
+.rings {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -218,7 +212,7 @@ header,
   display: grid;
   place-items: center;
 }
-.sage .hero h1 {
+.cyan .hero h1 {
   text-wrap: balance;
 }
 .switch button:nth-child(2) i {
@@ -482,18 +476,7 @@ input[type="checkbox"] {
   height: 5px;
   border-radius: 50%;
 }
-.pool {
-  background: #edf3f4;
-  height: 22px;
-  border-radius: 18px;
-  flex: 1;
-  overflow: hidden;
-}
-.moods {
-  gap: 0;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
+
 .memory {
   width: 100%;
   display: block;

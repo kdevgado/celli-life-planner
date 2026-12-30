@@ -1,7 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { del } from "idb-keyval";
-import { cloud, connect, read, save, photo, upload } from "./data";
+import { Mood, Steps, Progress, VisionBoard } from "./Personal";
+import Weather from "./Weather";
+
+import {
+  cloud,
+  connect,
+  read,
+  save,
+  photo,
+  upload,
+  watchPlanner,
+  removePhoto,
+} from "./data";
 import {
   Heart,
   Sparkles,
@@ -14,7 +25,6 @@ import {
   Flower2,
   Printer,
   Plus,
-  Minus,
   ChevronLeft,
   ChevronRight,
   Timer,
@@ -26,7 +36,6 @@ import {
   Images,
   Map,
   Leaf,
-  Droplets,
   Menu,
   CheckCircle2,
   BookOpen,
@@ -42,14 +51,7 @@ import "@fontsource/cormorant-garamond/latin-600.css";
 import "@fontsource/cormorant-garamond/latin-400-italic.css";
 import "@fontsource/cormorant-garamond/latin-400.css";
 import "./style.css";
-import {
-  Welcome,
-  Connection,
-  DateIdeas,
-  Water,
-  Balance,
-  Highlights,
-} from "./Moments";
+import { Welcome, Connection, DateIdeas, Balance, Highlights } from "./Moments";
 import {
   exercises,
   pictures,
@@ -59,10 +61,11 @@ import {
   pct as rate,
 } from "./workbook";
 import PrintBook from "./PrintBook";
+import "./personal.css";
 import { partner, accountKey, profiles, firstName, eliana } from "./people";
 const spaces = [eliana.id, partner, "Us"],
-  habits = ["Prayer", "Movement", "Reading", "Hydration"],
-  icons = [Flame, Footprints, BookOpen, Droplets];
+  habits = ["Prayer", "Movement", "Reading"],
+  icons = [Flame, Footprints, BookOpen];
 
 const iso = (d) =>
   [
@@ -96,17 +99,21 @@ const labels = {
 
 function App() {
   const [db, setDb] = useState(null),
-    [user, setUser] = useState(cloud ? "" : "demo"),
+    [user, setUser] = useState(cloud ? null : { name: "demo" }),
     [msg, status] = useState(cloud ? "Connecting…" : "");
   useEffect(() => {
     if (!cloud) return;
-    let sub;
+    let sub, activeUser;
     connect()
       .then((client) => {
         setDb(client);
         sub = client.auth.onAuthStateChange((event, s) => {
+          if (activeUser !== s?.user.id) {
+            activeUser = s?.user.id;
+            setUser(null);
+            status(s ? "Opening your planner…" : "");
+          }
           if (!s) {
-            setUser("");
             status("");
             return;
           }
@@ -117,7 +124,9 @@ function App() {
               .select("name")
               .eq("id", s.user.id)
               .single();
+            if (activeUser !== s.user.id) return;
             if (error) {
+              setUser(null);
               status("Account not linked. Check the members table.");
               return;
             }
@@ -125,7 +134,7 @@ function App() {
               (await client.auth.getSession()).data.session?.user.id ===
               s.user.id
             ) {
-              setUser(data.name);
+              setUser({ name: data.name, id: s.user.id });
               status("");
             }
           }, 0);
@@ -169,9 +178,16 @@ function App() {
         </form>
       </main>
     );
-  return <Planner key={user} db={db} user={user} />;
+  return (
+    <Planner
+      key={user.id ?? "demo"}
+      db={db}
+      user={user.name}
+      accountId={user.id}
+    />
+  );
 }
-function Photo({ db, item, space }) {
+function Photo({ db, item, space, captioned = false }) {
   const [src, set] = useState(null);
   useEffect(() => {
     let active = true,
@@ -193,7 +209,7 @@ function Photo({ db, item, space }) {
     };
   }, [item.path, db, space]);
   return src ? (
-    <img src={src} alt={item.title} />
+    <img src={src} alt={captioned ? "" : item.title} />
   ) : src === null ? (
     <small data-loading-photo>Loading photo…</small>
   ) : (
@@ -297,7 +313,7 @@ function Popup({ close, children }) {
     </dialog>
   );
 }
-function Planner({ user: account, db }) {
+function Planner({ user: account, db, accountId }) {
   const user = accountKey(account);
   const demo = user === "demo";
   const [space, switchTo] = useState(demo ? eliana.id : user),
@@ -311,6 +327,7 @@ function Planner({ user: account, db }) {
     [welcome, setWelcome] = useState(
       () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
+    [syncStatus, setSyncStatus] = useState("Connecting…"),
     [refresh, retry] = useState(0);
   const dismissWelcome = useCallback(() => setWelcome(false), []);
   const shared = space === "Us",
@@ -335,7 +352,19 @@ function Planner({ user: account, db }) {
         "Habits & wellness": Flower2,
         Goals: Target,
         Journal: NotebookPen,
+        "Print / Export": Printer,
       };
+  const syncRef = useRef(() => {});
+  const storageSpace = row?.storageSpace;
+  useEffect(() => {
+    if (!storageSpace) return;
+    return watchPlanner(
+      db,
+      storageSpace,
+      () => syncRef.current(),
+      setSyncStatus,
+    );
+  }, [db, storageSpace]);
   useEffect(() => {
     let live = true;
     async function sync() {
@@ -345,18 +374,19 @@ function Planner({ user: account, db }) {
           load((previous) =>
             !previous || previous.version < next.version ? next : previous,
           );
-          warn("");
         }
       } catch (e) {
         if (live) warn(e.message);
       }
     }
     if (busy || modal) return;
+    syncRef.current = sync;
     sync();
     const interval = setInterval(sync, 15000);
     window.addEventListener("focus", sync);
     return () => {
       live = false;
+      syncRef.current = () => {};
       clearInterval(interval);
       window.removeEventListener("focus", sync);
     };
@@ -365,6 +395,7 @@ function Planner({ user: account, db }) {
     if (busy) return;
     if (s !== space) {
       load(null);
+      setSyncStatus("Connecting…");
       switchTo(s);
       warn("");
     }
@@ -391,12 +422,7 @@ function Planner({ user: account, db }) {
         );
         for (const x of removed) {
           try {
-            if (db) {
-              const { error } = await db.storage
-                .from("albums")
-                .remove([x.path]);
-              if (error) throw error;
-            } else await del(x.path);
+            await removePhoto(db, x.path);
           } catch {
             alert(
               "Entry saved. The original photo could not be removed from storage.",
@@ -406,8 +432,10 @@ function Planner({ user: account, db }) {
       }
       load({ ...row, body, version: row.version + 1 });
       open(null);
+      return true;
     } catch (e) {
       warn(e.message);
+      return false;
     } finally {
       lock(false);
     }
@@ -421,6 +449,7 @@ function Planner({ user: account, db }) {
       <button
         onClick={() => {
           open(null);
+          warn("");
           retry((x) => x + 1);
         }}
       >
@@ -435,9 +464,7 @@ function Planner({ user: account, db }) {
         {db && <button onClick={() => db.auth.signOut()}>Sign out</button>}
       </main>
     );
-  const log = d.days[day] || {},
-    water = log.water || 0,
-    target = d.waterTarget ?? 8;
+  const log = d.days[day] || {};
   const record = (patch) =>
     commit({ days: { ...d.days, [day]: { ...log, ...patch } } });
   const tasks = d.tasks
@@ -447,8 +474,7 @@ function Planner({ user: account, db }) {
     (a.date + a.time).localeCompare(b.date + b.time),
   );
   const actions = d.goals.flatMap((g) => g.actions);
-  const check = (dt, h) =>
-    h === 3 ? d.days[dt]?.water >= target : d.days[dt]?.[h];
+  const check = (dt, h) => d.days[dt]?.[h];
   const noteKey = shared ? day.slice(0, 7) : day;
   const prompts = shared ? monthPrompts : ["Gratitude", "I AM", "Reflection"];
   const review = "Review " + week[0];
@@ -524,13 +550,26 @@ function Planner({ user: account, db }) {
           Add a priority
         </button>
       ))}
+      <div className="todo-title">
+        <b>To-do list</b>
+        <small
+          title={
+            demo
+              ? "Other tabs in this browser"
+              : "Across your signed-in devices"
+          }
+        >
+          {syncStatus}
+        </small>
+      </div>
       <form
         className="quick"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          const title = e.target.task.value.trim();
+          const form = e.currentTarget;
+          const title = form.task.value.trim();
           if (title) {
-            commit({
+            const ok = await commit({
               tasks: [
                 ...d.tasks,
                 {
@@ -543,7 +582,7 @@ function Planner({ user: account, db }) {
                 },
               ],
             });
-            e.target.reset();
+            if (ok) form.reset();
           }
         }}
       >
@@ -557,10 +596,35 @@ function Planner({ user: account, db }) {
           <Plus />
         </button>
       </form>
-      {tasks.filter((t) => !t.star).map(taskRow)}
+      {tasks
+        .filter((t) => !t.star)
+        .sort((a, b) => a.done - b.done)
+        .map(taskRow)}
     </Card>
   );
   function rings() {
+    if (!shared)
+      return (
+        <Progress
+          metrics={[
+            {
+              label: "Tasks",
+              value: rate(tasks.map((t) => t.done)),
+              color: "var(--rose)",
+            },
+            {
+              label: "Habits",
+              value: rate(habits.map((_, h) => check(day, h))),
+              color: "var(--sage)",
+            },
+            {
+              label: "Goals",
+              value: rate(actions.map((a) => a.done)),
+              color: "var(--gold)",
+            },
+          ]}
+        />
+      );
     return (
       <div className="rings">
         <Ring
@@ -569,12 +633,8 @@ function Planner({ user: account, db }) {
           color="var(--rose)"
         />
         <Ring
-          label={shared ? "Priorities" : "Habits"}
-          value={
-            shared
-              ? rate(tasks.filter((t) => t.star).map((t) => t.done))
-              : rate(range(4).map((h) => check(day, h)))
-          }
+          label="Priorities"
+          value={rate(tasks.filter((t) => t.star).map((t) => t.done))}
           color="var(--sage)"
         />
         <Ring
@@ -656,12 +716,7 @@ function Planner({ user: account, db }) {
                         ...d.days,
                         [dt]: {
                           ...d.days[dt],
-                          [h === 3 ? "water" : h]:
-                            h === 3
-                              ? check(dt, h)
-                                ? 0
-                                : target
-                              : !check(dt, h),
+                          [h]: !check(dt, h),
                         },
                       },
                     })
@@ -676,51 +731,19 @@ function Planner({ user: account, db }) {
       </div>
     </Card>
   );
-  const wellness = (
-    <>
-      <Card
-        title="Hydration"
-        icon={Droplets}
-        action={
-          <button
-            aria-label="Change water target"
-            onClick={() => open({ type: "water" })}
-          >
-            <Pencil />
-          </button>
-        }
-      >
-        <div className="drink">
-          <button
-            disabled={!water}
-            aria-label="Remove glass"
-            onClick={() => record({ water: water - 1 })}
-          >
-            <Minus />
-          </button>
-          <Water value={water} target={target} />
-          <button
-            aria-label="Add glass"
-            onClick={() => record({ water: water + 1 })}
-          >
-            <Plus />
-          </button>
-        </div>
-      </Card>
-      <Card title="Mood check-in" icon={Smile}>
-        <div className="moods">
-          {["Low", "Tired", "Okay", "Good", "Great"].map((m) => (
-            <button
-              key={m}
-              aria-pressed={log.mood === m}
-              onClick={() => record({ mood: m })}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-      </Card>
-    </>
+  const mood = (
+    <Card title="Mood check-in" icon={Smile} cls="mood-card">
+      <Mood key={day} {...{ log, day, record, week, pick }} days={d.days} />
+    </Card>
+  );
+  const steps = (
+    <Card title="Steps" icon={Footprints}>
+      <Steps
+        key={space}
+        {...{ space, d, db, commit, accountId }}
+        busy={busy || !!modal}
+      />
+    </Card>
   );
   const timer = (
     <Card title="Focus timer" icon={Timer}>
@@ -1109,72 +1132,73 @@ function Planner({ user: account, db }) {
       />
     </Card>
   );
+  const dailyProgress = (
+    <Card title={shared ? "Our progress" : "Daily progress"} icon={Sprout}>
+      {rings()}
+    </Card>
+  );
   const content = {
-    Overview: (
+    Overview: shared ? (
       <>
         {priorities}
-        <div className="stack">
-          <Card
-            title={shared ? "Our progress" : "Daily progress"}
-            icon={Sprout}
-          >
-            {rings()}
-          </Card>
-          {!shared && timer}
-        </div>
+        {dailyProgress}
         {upcoming}
-        {shared ? (
-          <>
-            <Card title="This week together" icon={Heart}>
-              <Connection
-                weekLabel={fmt(week[0]) + " – " + fmt(week[6])}
-                values={d.connections?.[week[0]]}
-                onToggle={(v) =>
-                  commit({ connections: { ...d.connections, [week[0]]: v } })
-                }
-              />
-            </Card>
-            <Card title="A date for two" icon={Sparkles}>
-              <DateIdeas
-                plan={(title) => edit("events", { title, date: day })}
-              />
-            </Card>
-            <Card
-              title={months[month] + " memories"}
-              icon={Images}
-              action={
-                <button
-                  aria-label="Add a memory"
-                  onClick={() => edit("photos")}
-                >
-                  <Plus />
-                </button>
-              }
-            >
-              <Highlights
-                key={month}
-                items={d.photos
-                  .filter((x) => date(x.date).getMonth() === month)
-                  .sort((a, b) => b.date.localeCompare(a.date))}
-                photo={(item) => (
-                  <Photo db={db} item={item} space={row.storageSpace} />
-                )}
-                album={() => navigate("Memories")}
-              />
-            </Card>
-            {goals}
-          </>
-        ) : (
-          <>
-            {tracker}
-            <div className="stack">{wellness}</div>
-          </>
-        )}
+        <Card title="This week together" icon={Heart}>
+          <Connection
+            weekLabel={fmt(week[0]) + " – " + fmt(week[6])}
+            values={d.connections?.[week[0]]}
+            onToggle={(v) =>
+              commit({ connections: { ...d.connections, [week[0]]: v } })
+            }
+          />
+        </Card>
+        <Card title="A date for two" icon={Sparkles}>
+          <DateIdeas plan={(title) => edit("events", { title, date: day })} />
+        </Card>
+        <Card
+          title={months[month] + " memories"}
+          icon={Images}
+          action={
+            <button aria-label="Add a memory" onClick={() => edit("photos")}>
+              <Plus />
+            </button>
+          }
+        >
+          <Highlights
+            key={month}
+            items={d.photos
+              .filter((x) => date(x.date).getMonth() === month)
+              .sort((a, b) => b.date.localeCompare(a.date))}
+            photo={(item) => (
+              <Photo db={db} item={item} space={row.storageSpace} />
+            )}
+            album={() => navigate("Memories")}
+          />
+        </Card>
+        {goals}
+      </>
+    ) : (
+      <>
+        <div className="home-main">
+          {priorities}
+          <div className="stack">
+            {dailyProgress}
+            {upcoming}
+          </div>
+          {tracker}
+        </div>
+        <div className="stack home-side">
+          {timer}
+          {mood}
+          {steps}
+        </div>
       </>
     ),
     Vision: (
       <>
-        {album(month)}
+        <VisionBoard
+          {...{ d, space, storageSpace, db, commit, day, edit, Photo }}
+        />
         {balance}
         {plan}
       </>
@@ -1205,7 +1229,10 @@ function Planner({ user: account, db }) {
     "Habits & wellness": (
       <>
         {tracker}
-        <div className="stack">{wellness}</div>
+        <div className="stack">
+          {steps}
+          {mood}
+        </div>
         {balance}
       </>
     ),
@@ -1253,7 +1280,15 @@ function Planner({ user: account, db }) {
     </div>
   );
   return (
-    <div className={shared ? "shared" : space === partner ? "sage" : ""}>
+    <div
+      className={
+        shared
+          ? "shared"
+          : space === partner
+            ? "personal cyan"
+            : "personal blush"
+      }
+    >
       {welcome && <Welcome dismiss={dismissWelcome} />}
       <aside className={menu ? "show" : ""}>
         <div className="brand">
@@ -1339,6 +1374,50 @@ function Planner({ user: account, db }) {
         {!modal && msg}
         <fieldset disabled={busy}>
           <div className={home ? "hero" : "heading"}>
+            {home && !shared && (
+              <div className="sun-art" aria-hidden="true">
+                <svg viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice">
+                  <circle cx="318" cy="138" r="72" fill="white" opacity=".85" />
+                  {[85, 96, 108].map((r) => (
+                    <circle
+                      key={r}
+                      cx="318"
+                      cy="138"
+                      r={r}
+                      stroke="var(--gold)"
+                      fill="none"
+                      opacity=".56"
+                    />
+                  ))}
+                  <path
+                    d="M158 72q9 0 15 7 5-9 16-11m8-21q8-1 11 5 4-7 11-7"
+                    stroke="var(--wine)"
+                    strokeWidth="1.4"
+                    fill="none"
+                  />
+                  {[
+                    "M0 185Q125 109 254 147T600 100",
+                    "M0 135Q128 130 228 185T600 136",
+                    "M0 180Q158 253 347 178T600 197",
+                    "M0 230Q190 175 360 221T600 172",
+                  ].map((p, i) => (
+                    <g key={p}>
+                      <path
+                        d={p + "V240H0Z"}
+                        fill={i % 2 ? "var(--rose)" : "var(--pale)"}
+                        opacity={0.4 + i * 0.09}
+                      />
+                      <path
+                        d={p}
+                        stroke="var(--gold)"
+                        strokeWidth="1.3"
+                        fill="none"
+                      />
+                    </g>
+                  ))}
+                </svg>
+              </div>
+            )}
             <div>
               <small>
                 {home
@@ -1358,6 +1437,9 @@ function Planner({ user: account, db }) {
                 </button>
               )}
             </div>
+            {home && !shared && (
+              <Weather key={space} space={accountId ?? space} />
+            )}
             {!home && datePicker}
           </div>
           {home && (
@@ -1366,8 +1448,11 @@ function Planner({ user: account, db }) {
               {datePicker}
             </div>
           )}
-          {printing && shared ? (
+          {printing ? (
             <PrintBook
+              key={space}
+              profile={profiles[space]}
+              storageSpace={storageSpace}
               data={d}
               day={day}
               monday={week[0]}
@@ -1431,24 +1516,21 @@ function Editor({
   const title =
     type === "exercise"
       ? modal.title
-      : type === "water"
-        ? "Daily water target"
-        : type === "plan"
-          ? "Master plan"
-          : type === "notes"
-            ? shared
-              ? "Monthly check-in"
-              : "Journal"
-            : (x.id ? "Edit " : "New ") +
-              (type === "photos" && !shared ? "vision" : labels[type]);
+      : type === "plan"
+        ? "Master plan"
+        : type === "notes"
+          ? shared
+            ? "Monthly check-in"
+            : "Journal"
+          : (x.id ? "Edit " : "New ") +
+            (type === "photos" && !shared ? "vision" : labels[type]);
   function submit(e) {
     e.preventDefault();
     const form = e.target,
       values = Object.fromEntries(new FormData(form));
     if (type === "plan" || type === "exercise")
       return commit({ plan: { ...d.plan, ...values } });
-    if (type === "water")
-      return commit({ waterTarget: Number(values.waterTarget) });
+
     if (type === "notes") {
       const notes = { ...d.notes };
       if (!shared) {
@@ -1524,24 +1606,6 @@ function Editor({
                 ))}
               </fieldset>
             ))}
-          </>
-        ) : type === "water" ? (
-          <>
-            <label>
-              Glasses per day
-              <input
-                type="number"
-                name="waterTarget"
-                aria-describedby="target-help"
-                min="1"
-                max="99"
-                required
-                defaultValue={d.waterTarget ?? 8}
-              />
-            </label>
-            <small id="target-help">
-              This target applies to every day in this space.
-            </small>
           </>
         ) : fields ? (
           fields.map((f) => (
