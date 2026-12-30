@@ -3,11 +3,24 @@ import { partner, legacyPartner, updateLabels } from "./people";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const cloud = !!(url || key);
-export async function connect() {
+export async function connect({ temporary = false } = {}) {
   if (!url?.startsWith("https://") || !key?.startsWith("sb_publishable_"))
     throw Error("Check Supabase URL and publishable key.");
   const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
+  return createClient(
+    url,
+    key,
+    temporary
+      ? {
+          auth: {
+            persistSession: false,
+            detectSessionInUrl: false,
+            autoRefreshToken: false,
+            storageKey: "our-life-setup-" + crypto.randomUUID(),
+          },
+        }
+      : undefined,
+  );
 }
 export const blank = () => ({
   tasks: [],

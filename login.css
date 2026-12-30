@@ -1,0 +1,97 @@
+.account-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  max-width: none;
+  width: 100%;
+  padding: 22px 14px;
+  background:
+    linear-gradient(120deg, #fff5f8b8, #ffffffb8 56%, #e8fbffac),
+    url("./hills.svg") bottom center/100% auto no-repeat,
+    #fcf6f5;
+}
+.login-card {
+  background: #fffc;
+  margin: auto;
+  width: min(100%, 442px);
+  border-radius: 32px;
+  box-shadow: 0 22px 70px #5e263c12;
+  border: 1px solid white;
+  padding: clamp(22px, 5vw, 38px);
+  backdrop-filter: blur(10px);
+  animation: up 0.4s ease;
+}
+.login-mark,
+.login-help {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.login-mark {
+  font: 600 24px var(--serif);
+  color: var(--wine);
+}
+.login-mark svg,
+.login-help svg {
+  color: #96671b;
+}
+.login-mark span {
+  font: 600 11px "DM Sans";
+  letter-spacing: 0.3em;
+  color: #89611d;
+  margin-left: auto;
+}
+.login-card h1 {
+  font-size: clamp(34px, 6vw, 46px);
+  margin-top: 25px;
+}
+.login-card p,
+.login-card small {
+  color: #705760;
+  line-height: 1.55;
+}
+.login-card label:not(.line) {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+.login-card input {
+  font-size: 16px;
+  min-height: 46px;
+  font-weight: 400;
+  width: 100%;
+}
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-right: 46px;
+}
+.password-field button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 6px;
+}
+.login-card form .primary {
+  margin: 18px 0 4px;
+  min-height: 46px;
+  width: 100%;
+}
+.login-card form > button {
+  display: flex;
+  margin: 5px auto;
+  font-size: 14px;
+}
+.login-card [role="status"]:not(:empty) {
+  padding: 9px 0;
+  font-size: 14px;
+  color: var(--wine);
+}
+.login-help {
+  justify-content: center;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 16px;
+}

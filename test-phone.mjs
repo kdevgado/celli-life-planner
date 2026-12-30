@@ -78,6 +78,27 @@ try {
       const req = r.request();
       const url = new URL(req.url());
       const json = (data) => r.fulfill({ json: data });
+      if (url.pathname === "/auth/v1/verify") {
+        const { email, token, type } = req.postDataJSON();
+        if (
+          email !== "person@example.test" ||
+          type !== "invite" ||
+          token !== "12345678"
+        )
+          return r.fulfill({ status: 400, json: { error: "invalid code" } });
+        return json({
+          access_token: "setup-only",
+          refresh_token: "setup-refresh",
+          token_type: "bearer",
+          expires_in: 3600,
+          user: { id, email },
+        });
+      }
+      if (url.pathname === "/auth/v1/user" && req.method() === "PUT") {
+        assert.equal(req.headers()["authorization"], "Bearer setup-only");
+        assert(req.postDataJSON().password.length >= 12);
+        return json({ id, email: "person@example.test" });
+      }
       if (url.pathname === "/auth/v1/token")
         return json({
           access_token: "test-session",
@@ -159,13 +180,52 @@ try {
     });
     const button = (name) => p.getByRole("button", { name, exact: true });
     await p.goto(server.resolvedUrls.local[0]);
-    await p.getByLabel("Email").fill("person@example.test");
-    await p.getByLabel("Password").fill(randomUUID());
-    await button("Sign in").click();
+    await p.getByLabel("Email", { exact: true }).waitFor();
+    if (platform === "ios") {
+      await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+      const issues = await p.evaluate(async () =>
+        (await window.axe.run()).violations.map((x) => [
+          x.id,
+          x.nodes[0].target,
+          x.nodes[0].failureSummary,
+        ]),
+      );
+      assert.deepEqual(issues, []);
+      await p.screenshot({ path: "review/sign-in.png", fullPage: true });
+      await p.setViewportSize({ width: 320, height: 810 });
+      await button("Use a setup code").click();
+      await p.screenshot({ path: "review/activate.png", fullPage: true });
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await button("Back to sign in").click();
+      await p.setViewportSize({ width: 1440, height: 960 });
+    }
+    await p.getByLabel("Email", { exact: true }).fill("person@example.test");
+    if (platform === "ios") {
+      await button("Use a setup code").click();
+      await p.getByLabel("Setup code", { exact: true }).fill("00000000");
+      await p.getByLabel("New password", { exact: true }).fill(randomUUID());
+      await button("Set password and sign in").click();
+      await p.getByText(/Check the email/).waitFor();
+      await p.getByLabel("Setup code", { exact: true }).fill("12345678");
+      await button("Set password and sign in").click();
+    } else {
+      await p.getByLabel("Password", { exact: true }).fill(randomUUID());
+      await button("Sign in").click();
+    }
     await button("Connect " + provider).waitFor();
     assert.equal(await button(other.firstName).count(), 0);
     assert.deepEqual(await p.evaluate(() => window.requests), []);
     await p.getByText("Live sync", { exact: true }).waitFor();
+    await button("Customize").click();
+    await button("Move Steps up").click();
+    await button("Save layout").click();
+    await p.locator("dialog").waitFor({ state: "detached" });
+    assert.equal(rows[user.id].body.overview.order[5], "steps");
+    assert.equal(rows.Us.body.overview, undefined);
     await button("Connect " + provider).click();
     await p.getByText("1,620", { exact: true }).waitFor();
     const requests = await p.evaluate(() => window.requests);

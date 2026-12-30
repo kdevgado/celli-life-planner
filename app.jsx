@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Mood, Steps, Progress, VisionBoard } from "./Personal";
+import Login from "./Login";
 import Weather from "./Weather";
 import { LayoutEditor, OverviewGrid, overviewLayout } from "./Overview";
 
@@ -146,41 +147,7 @@ function App() {
       .catch((e) => status(e.message));
     return () => sub?.unsubscribe();
   }, []);
-  if (!user)
-    return (
-      <main className="login">
-        <form
-          className="card"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            status("Signing in…");
-            const { error } = await db.auth.signInWithPassword(
-              Object.fromEntries(new FormData(e.target)),
-            );
-            if (error) status(error.message);
-          }}
-        >
-          <h1>Our Life</h1>
-          <label>
-            Email
-            <input required type="email" name="email" />
-          </label>
-          <label>
-            Password
-            <input required type="password" name="password" />
-          </label>
-          <button className="primary" disabled={!db}>
-            Sign in
-          </button>
-          <p role="status">{msg}</p>
-          {db && (
-            <button type="button" onClick={() => db.auth.signOut()}>
-              Reset session
-            </button>
-          )}
-        </form>
-      </main>
-    );
+  if (!user) return <Login {...{ db, msg, status }} />;
   return (
     <Planner
       key={user.id ?? "demo"}
