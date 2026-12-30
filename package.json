@@ -7,7 +7,8 @@
     "build": "vite build",
     "test": "node test.mjs",
     "mobile:android": "npm run build && node mobile.mjs android",
-    "mobile:ios": "npm run build && node mobile.mjs ios"
+    "mobile:ios": "npm run build && node mobile.mjs ios",
+    "test:policies": "node policies.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
+    "@electric-sql/pglite": "^0.6.4",
     "axe-core": "^4.11.0",
     "playwright-core": "^1.57.0",
     "prettier": "^3.7.0",
