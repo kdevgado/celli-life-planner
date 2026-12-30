@@ -67,4 +67,13 @@ The earlier prototype was built in the working tree before any feature commits w
 29. `bab179e` added the terminal setup command, region and billing checks, disposable account tests and a simulated setup test. A failed privacy check blocks the personal account links. The command does not publish to Netlify. The operator must authorise Supabase before a cloud project, accounts or setup codes can be created.
 30. Rebuilt the app and refreshed the Android shell. Checked iOS preparation, simulated first sign-in and phone readings, local PostgreSQL policies, the setup and layout tests, the full Chrome suite and eleven PDF outputs. Local checks passed. At this point live account creation, real device permissions, cloud sync and release of the new branch are pending.
 
+## Drag controls, optional blocks and daily reflections
+
+31. `e6b5fb0` added drag handles and live previews to Customize. Tested a mouse, simulated touch gestures, keyboard input, cancelling a drag and reduced motion. Generated three short pop effects with Sound and trimmed them into one local WAV. Confirmed Chrome decodes and plays the cues and remembers mute after reloading.
+32. `0f47cf7` added Choose blocks, Show all and Hide all. Verified a completely empty layout can be saved and restored, including the previous order and personal weather position.
+33. `dc8d587` added five gratitude lines and five “I am” affirmations per day in each of Eliana, Elias and Us. Checked editing, clearing a single line, cancelling, switching dates, progress counts, hiding the cards and recovering saved entries. Adjusted accessible names after testing with axe.
+34. `b7f509a` checked that another tab receives the saved entry, shared printouts exclude personal text and the simulated signed-in clients write each list to its intended space.
+35. `4d40c94` adjusted small layouts after reviewing a two-card dashboard. One card is centred, two standard cards share the row, and narrow screens stack them. Checked a shared Overview with just the two new cards at 1320, 820 and 390 pixels.
+36. Rebuilt the production files, refreshed Android and checked iOS project preparation. The setup simulation, local database policy checks, layout and phone tests, Chrome suite and eleven A4 landscape PDF checks passed. Verified the local preview has ten choices in each personal space including weather and nine in Us. No live project, real phone connection or Netlify deployment was made in this update.
+
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.

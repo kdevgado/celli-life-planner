@@ -31,11 +31,26 @@ Open the local URL Vite prints. The original empty start.py remains untouched. I
 - Add photos and notes in Memories. The shared overview shows the selected month’s photos and captions. Use Master plan → Photos for our plan to choose shared memory photos for the cover, vision board and year in review.
 - In Master plan, expand a prompt group to read the saved responses or use its pencil to write. The Eliana and Elias columns on the shared pages contain only text entered in Us. The year-end questions are in Year in review.
 
+## Daily gratitude and “I am” affirmations
+
+Choose a date in Overview. Tap a numbered line to edit it, or use the pencil to start at the first blank line. Each list has five spaces. Enter moves to the next line. Use **Save** to keep any number of entries. To remove an entry, clear its text and save. The number at the top and the hearts or stars show how many lines are filled.
+
+For affirmations, type a complete statement or the words after “I am”. For example, entering “learning to be patient” saves “I am learning to be patient”.
+
+Eliana and Elias have separate lists for every date. In **Us**, you both edit the same five gratitude lines and five affirmations for the day. Entries stay in the space where you wrote them. The lists are separate from Journal, Check-in and the paper exports. In local demo mode, anyone using that browser profile can view all three spaces.
+
 ## Customize Overview
 
-In Overview select **Customize** beside the date. Drag a grip, use the up and down buttons, or focus a grip and press Space, an arrow and Space again. Choose the eye to hide or show a block. Keep at least one block visible. Personal weather can stay in the greeting, move into the grid or be hidden. Choose **Save layout** to keep the preview. **Cancel** or Escape discards it. **Reset layout** restores the default order and visibility when you save. The layout changes what appears in Overview. Hidden data remains available in its original section and printouts.
+Open **Customize** beside the date in Overview.
 
-Eliana and Elias each have their own saved layout. The Us layout applies to both. Layouts use the same storage and version checks as tasks. In the demo they remain local. With Supabase they follow the corresponding planner across signed-in devices. Hiding the Steps card in Overview leaves it available on Habits & wellness.
+1. Select **Choose blocks**. Tick the blocks you want to keep. **Hide all** gives you a clean start, and **Show all** brings everything back in the current order. The eye on a card hides just that card. Use the hidden block buttons to restore it. Hiding a block keeps the saved entries.
+2. Drag a grip or a card to rearrange the previews. On a touch screen, drag the grip immediately or hold a card briefly before moving it. Swipe normally to scroll. You can also use the up and down buttons or focus a grip and press Space, an arrow and Space again.
+3. Choose whether personal weather appears in the greeting, as a block or stays hidden. **Reset layout** restores the default order, visibility and weather placement.
+4. Select **Save layout** to keep changes or **Cancel** to discard them. Escape cancels an active drag. Press Escape again to leave the editor.
+
+**Sound on** and **Sound off** control the short pop effects. This preference applies immediately to all three spaces on this browser, even if you cancel a layout edit. The effects are bundled with the app. Reduced motion removes the extra animation.
+
+Eliana and Elias each have their own saved layout. The Us layout applies to both. Layouts use the same storage and version checks as tasks. In the demo they remain local. With Supabase configured, they belong to the corresponding signed-in planner. Hiding Steps in Overview leaves it available on Habits & wellness. The block choices do not change printing.
 
 ## Print an individual planner
 
@@ -132,7 +147,7 @@ Check the total against the phone and a second signed-in browser. Deny permissio
 
 ## Build and release
 
-Run `npm run build` then `npm test` with cloud variables absent. Run `npm run test:layout` for pointer, touch and keyboard reordering, `npm run test:setup` for a simulated project setup, `npm run test:policies` for the disposable SQL checks and `npm run test:phone` for the signed-in interface. The phone test builds a separate copy under review/ and uses local responses for Auth, database requests, Realtime and native step readings. It cannot verify a live project or phone. The main browser test launches an isolated Chrome profile against dist via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release. Shared styles are in style.css. Personal theme variables, card layouts and transitions are in personal.css. The shared header uses hills.svg. Personal.jsx and Weather.jsx contain the personal cards, phone.js handles the step query and data.js manages versioned persistence and refreshes. Moments.jsx and moments.css contain the welcome and dashboard interactions. PrintBook.jsx and paper.css define print and preview layouts. workbook.js shares the prompts between the editor and the paper sheets.
+Run `npm run build` then `npm test` with cloud variables absent. Run `npm run test:layout` for drag controls, keyboard navigation, touch scrolling, audio, visibility and the daily lists, `npm run test:setup` for a simulated project setup, `npm run test:policies` for the disposable SQL checks and `npm run test:phone` for the signed-in interface. The phone test builds a separate copy under review/ and uses local responses for Auth, database requests, Realtime and native step readings. It cannot verify a live project or phone. The main browser test launches an isolated Chrome profile against dist via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release. Shared styles are in style.css. Personal theme variables, card layouts and transitions are in personal.css. Overview.jsx and overview.css control card placement and visibility. DailyReflections.jsx and reflections.css contain the five-line editors and cards. The layout sounds use layoutSounds.js and public/layout-pops.wav. The shared header uses hills.svg. Personal.jsx and Weather.jsx contain the personal cards, phone.js handles the step query and data.js manages versioned persistence and refreshes. Moments.jsx and moments.css contain the welcome and dashboard interactions. PrintBook.jsx and paper.css define print and preview layouts. workbook.js shares the prompts between the editor and the paper sheets.
 
 After explicit release approval, connect the reviewed Git branch to the intended Netlify site or merge into its configured production branch. Check the linked repository and branch before pushing. Use the repo root, npm run build and dist as configured in netlify.toml. Set the two public variables above in the intended Netlify build context. Rebuild after any variable change. Verify the login screen, account isolation and paper output on the approved build. No application server or Netlify functions are required.
 
