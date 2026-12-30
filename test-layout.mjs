@@ -1,3 +1,4 @@
+import { testReflections } from "./test-reflections.mjs";
 import { preview } from "vite";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -76,7 +77,7 @@ try {
   await p.goto(server.resolvedUrls.local[0]);
   await btn("Customize").waitFor();
   const original = await order();
-  assert.equal(original.length, 7);
+  assert.equal(original.length, 9);
   await click("Customize");
   await p.locator(".arranging .tile-surface").first().waitFor();
   await p.screenshot({ path: "review/customize.png" });
@@ -260,6 +261,7 @@ try {
   await save();
   assert.deepEqual(await order(), reordered);
   await p.locator(".hero .conditions").waitFor();
+  await testReflections({ p, btn, click, fits, audit, save });
   assert.deepEqual(errors, []);
   console.log(
     "Overview drag, touch controls, keyboard, visibility, reset, persistence and per-space layouts passed.",

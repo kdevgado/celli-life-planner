@@ -4,6 +4,7 @@ import { Mood, Steps, Progress, VisionBoard } from "./Personal";
 import Login from "./Login";
 import Weather from "./Weather";
 import { OverviewGrid, overviewLayout } from "./Overview";
+import { reflectionBlocks, ReflectionEditor } from "./DailyReflections";
 import { prepareSounds } from "./layoutSounds";
 
 import {
@@ -1130,7 +1131,7 @@ function Planner({ user: account, db, accountId }) {
   };
   const datesBlock = { label: "Coming up", icon: CalendarDays, card: upcoming };
   const weatherCard = <Weather key={space} space={accountId ?? space} />;
-  const blocks = shared
+  const baseBlocks = shared
     ? {
         ...commonBlocks,
         upcoming: datesBlock,
@@ -1212,6 +1213,7 @@ function Planner({ user: account, db, accountId }) {
           ),
         },
       };
+  const blocks = { ...baseBlocks, ...reflectionBlocks(log, shared, open) };
   const editingLayout = modal?.type === "layout";
   const layout = overviewLayout(
     blocks,
@@ -1524,23 +1526,32 @@ function Planner({ user: account, db, accountId }) {
         </fieldset>
         {modal && !editingLayout && (
           <Popup close={() => !busy && open(null)}>
-            <Editor
-              {...{
-                modal,
-                shared,
-                day,
-                d,
-                commit,
-                busy,
-                db,
-                space: row.storageSpace,
-                categories,
-                prompts,
-                noteKey,
-                review,
-                msg,
-              }}
-            />
+            {modal.type === "reflections" ? (
+              <ReflectionEditor
+                {...{ modal, log, record, shared, busy, msg }}
+                owner={firstName(space)}
+                dateLabel={fmt(day)}
+                cancel={() => open(null)}
+              />
+            ) : (
+              <Editor
+                {...{
+                  modal,
+                  shared,
+                  day,
+                  d,
+                  commit,
+                  busy,
+                  db,
+                  space: row.storageSpace,
+                  categories,
+                  prompts,
+                  noteKey,
+                  review,
+                  msg,
+                }}
+              />
+            )}
           </Popup>
         )}
       </main>
