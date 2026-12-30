@@ -226,6 +226,10 @@ try {
     await button("Customize").waitFor();
     assert.equal(rows[user.id].body.overview.order[5], "steps");
     assert.equal(rows.Us.body.overview, undefined);
+    await button("Edit Gratitude, 0 / 5").click();
+    await p.getByLabel("Gratitude 1", { exact: true }).fill("Private moment");
+    await button("Save").click();
+    await button("Edit Gratitude, 1 / 5").waitFor();
     await button("Connect " + provider).click();
     await p.getByText("1,620", { exact: true }).waitFor();
     const requests = await p.evaluate(() => window.requests);
@@ -263,6 +267,18 @@ try {
     await p.getByText("Our day", { exact: true }).waitFor();
     assert.equal(await p.locator(".steps").count(), 0);
     assert.equal(rows.Us.body.steps, undefined);
+    assert.equal(rows[user.id].body.days[date].gratitudes[0], "Private moment");
+    assert.equal(
+      await p.getByText("Private moment", { exact: true }).count(),
+      0,
+    );
+    await button("Edit I am affirmations, 0 / 5").click();
+    await p.getByLabel("Affirmation 2", { exact: true }).fill("hopeful");
+    await button("Save").click();
+    await button("Edit I am affirmations, 1 / 5").waitFor();
+    assert.equal(rows.Us.body.days[date].affirmations[1], "I am hopeful");
+    assert.equal(rows.Us.body.days[date].gratitudes, undefined);
+    assert.equal(rows[user.id].body.days[date].affirmations, undefined);
     await button("Sign out").click();
     await button("Sign in").waitFor();
     assert.deepEqual(errors, []);

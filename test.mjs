@@ -134,6 +134,12 @@ try {
   await incoming.waitFor({ timeout: 2500 });
   await complete(p.getByRole("checkbox", { name: "Morning walk" }));
   await incoming.and(tab.locator(":checked")).waitFor({ timeout: 2500 });
+  await click("Edit Gratitude, 0 / 5");
+  await fill("Gratitude 1", "SECRET GRATITUDE");
+  await save();
+  await tab
+    .getByText("SECRET GRATITUDE", { exact: true })
+    .waitFor({ timeout: 2500 });
   await tab.close();
   await fill("Quick task", "Read");
   await click("Save quick task");
@@ -342,7 +348,7 @@ try {
   const paper = await p.locator(".paper").innerText();
   assert(
     !paper.includes("EV personal") &&
-      !paper.includes("SECRET MOOD") &&
+      !paper.includes("SECRET") &&
       !paper.toLowerCase().includes(legacyPartner.toLowerCase()),
   );
   assert(paper.includes("Eliana Grace & Elias Valor"));
