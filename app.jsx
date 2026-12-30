@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Mood, Steps, Progress, VisionBoard } from "./Personal";
 import Weather from "./Weather";
+import { LayoutEditor, OverviewGrid, overviewLayout } from "./Overview";
 
 import {
   cloud,
@@ -17,6 +18,8 @@ import {
   Heart,
   Sparkles,
   LayoutDashboard,
+  SlidersHorizontal,
+  CloudSun,
   NotebookPen,
   Compass,
   Check,
@@ -1137,63 +1140,110 @@ function Planner({ user: account, db, accountId }) {
       {rings()}
     </Card>
   );
+  const commonBlocks = {
+    priorities: {
+      label: shared ? "Our priorities" : "Top priorities & to-dos",
+      icon: CheckCircle2,
+      card: priorities,
+    },
+    progress: {
+      label: shared ? "Our progress" : "Daily progress",
+      icon: Sprout,
+      card: dailyProgress,
+    },
+  };
+  const datesBlock = { label: "Coming up", icon: CalendarDays, card: upcoming };
+  const weatherCard = <Weather key={space} space={accountId ?? space} />;
+  const blocks = shared
+    ? {
+        ...commonBlocks,
+        upcoming: datesBlock,
+        together: {
+          label: "This week together",
+          icon: Heart,
+          card: (
+            <Card title="This week together" icon={Heart}>
+              <Connection
+                weekLabel={fmt(week[0]) + " – " + fmt(week[6])}
+                values={d.connections?.[week[0]]}
+                onToggle={(v) =>
+                  commit({ connections: { ...d.connections, [week[0]]: v } })
+                }
+              />
+            </Card>
+          ),
+        },
+        dateIdeas: {
+          label: "A date for two",
+          icon: Sparkles,
+          card: (
+            <Card title="A date for two" icon={Sparkles}>
+              <DateIdeas
+                plan={(title) => edit("events", { title, date: day })}
+              />
+            </Card>
+          ),
+        },
+        memories: {
+          label: "Memories",
+          icon: Images,
+          card: (
+            <Card
+              title={months[month] + " memories"}
+              icon={Images}
+              action={
+                <button
+                  aria-label="Add a memory"
+                  onClick={() => edit("photos")}
+                >
+                  <Plus />
+                </button>
+              }
+            >
+              <Highlights
+                key={month}
+                items={d.photos
+                  .filter((x) => date(x.date).getMonth() === month)
+                  .sort((a, b) => b.date.localeCompare(a.date))}
+                photo={(item) => (
+                  <Photo db={db} item={item} space={row.storageSpace} />
+                )}
+                album={() => navigate("Memories")}
+              />
+            </Card>
+          ),
+        },
+        goals: {
+          label: "Shared goals",
+          icon: Target,
+          card: <div className="tiles">{goals}</div>,
+        },
+      }
+    : {
+        ...commonBlocks,
+        timer: { label: "Focus timer", icon: Timer, card: timer },
+        mood: { label: "Mood check-in", icon: Smile, card: mood },
+        upcoming: datesBlock,
+        habits: { label: "Weekly habits", icon: Flower2, card: tracker },
+        steps: { label: "Steps", icon: Footprints, card: steps },
+        weather: {
+          label: "Weather",
+          icon: CloudSun,
+          card: (
+            <Card title="Weather" icon={CloudSun}>
+              {weatherCard}
+            </Card>
+          ),
+        },
+      };
+  const editingLayout = modal?.type === "layout";
+  const layout = overviewLayout(
+    blocks,
+    editingLayout ? modal.layout : d.overview,
+    shared,
+  );
   const content = {
-    Overview: shared ? (
-      <>
-        {priorities}
-        {dailyProgress}
-        {upcoming}
-        <Card title="This week together" icon={Heart}>
-          <Connection
-            weekLabel={fmt(week[0]) + " – " + fmt(week[6])}
-            values={d.connections?.[week[0]]}
-            onToggle={(v) =>
-              commit({ connections: { ...d.connections, [week[0]]: v } })
-            }
-          />
-        </Card>
-        <Card title="A date for two" icon={Sparkles}>
-          <DateIdeas plan={(title) => edit("events", { title, date: day })} />
-        </Card>
-        <Card
-          title={months[month] + " memories"}
-          icon={Images}
-          action={
-            <button aria-label="Add a memory" onClick={() => edit("photos")}>
-              <Plus />
-            </button>
-          }
-        >
-          <Highlights
-            key={month}
-            items={d.photos
-              .filter((x) => date(x.date).getMonth() === month)
-              .sort((a, b) => b.date.localeCompare(a.date))}
-            photo={(item) => (
-              <Photo db={db} item={item} space={row.storageSpace} />
-            )}
-            album={() => navigate("Memories")}
-          />
-        </Card>
-        {goals}
-      </>
-    ) : (
-      <>
-        <div className="home-main">
-          {priorities}
-          <div className="stack">
-            {dailyProgress}
-            {upcoming}
-          </div>
-          {tracker}
-        </div>
-        <div className="stack home-side">
-          {timer}
-          {mood}
-          {steps}
-        </div>
-      </>
-    ),
+    Overview: <OverviewGrid {...{ blocks, layout }} />,
     Vision: (
       <>
         <VisionBoard
@@ -1437,14 +1487,20 @@ function Planner({ user: account, db, accountId }) {
                 </button>
               )}
             </div>
-            {home && !shared && (
-              <Weather key={space} space={accountId ?? space} />
-            )}
+            {home && layout.weather === "banner" && weatherCard}
             {!home && datePicker}
           </div>
           {home && (
             <div className="sub">
               <h2>{shared ? "Our day" : "My day"}</h2>
+              <button
+                className="customize"
+                aria-haspopup="dialog"
+                onClick={() => open({ type: "layout", layout })}
+              >
+                <SlidersHorizontal />
+                Customize
+              </button>
               {datePicker}
             </div>
           )}
@@ -1467,23 +1523,33 @@ function Planner({ user: account, db, accountId }) {
         </fieldset>
         {modal && (
           <Popup close={() => !busy && open(null)}>
-            <Editor
-              {...{
-                modal,
-                shared,
-                day,
-                d,
-                commit,
-                busy,
-                db,
-                space: row.storageSpace,
-                categories,
-                prompts,
-                noteKey,
-                review,
-                msg,
-              }}
-            />
+            {editingLayout ? (
+              <LayoutEditor
+                {...{ layout, blocks, shared, busy, msg }}
+                owner={firstName(space)}
+                change={(next) => open({ type: "layout", layout: next })}
+                save={() => commit({ overview: layout })}
+                cancel={() => open(null)}
+              />
+            ) : (
+              <Editor
+                {...{
+                  modal,
+                  shared,
+                  day,
+                  d,
+                  commit,
+                  busy,
+                  db,
+                  space: row.storageSpace,
+                  categories,
+                  prompts,
+                  noteKey,
+                  review,
+                  msg,
+                }}
+              />
+            )}
           </Popup>
         )}
       </main>

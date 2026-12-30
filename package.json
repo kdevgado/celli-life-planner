@@ -9,13 +9,17 @@
     "mobile:android": "npm run build && node mobile.mjs android",
     "mobile:ios": "npm run build && node mobile.mjs ios",
     "test:policies": "node policies.mjs",
-    "test:phone": "node test-phone.mjs"
+    "test:phone": "node test-phone.mjs",
+    "test:layout": "node test-layout.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/core": "^9.2.1",
     "@capacitor/ios": "^9.2.1",
     "@capgo/capacitor-health": "^9.0.1",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/cormorant-garamond": "^5.2.0",
     "@fontsource/dm-sans": "^5.2.0",
     "@supabase/supabase-js": "^2.89.0",
