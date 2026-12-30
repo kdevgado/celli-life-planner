@@ -1,3 +1,4 @@
+import { prepareDatabase } from "./test-database.mjs";
 // Disposable PostgreSQL. Simulate only the Supabase schemas and authenticated
 // subject for SQL-level checks. Live Auth, Storage HTTP and Realtime need a
 // separate end-to-end check against the configured Supabase project.
@@ -19,26 +20,12 @@ const rows = async (sql, values = []) => (await db.query(sql, values)).rows;
 const noPermission = async (sql, values = []) =>
   assert.rejects(rows(sql, values), { code: "42501" });
 try {
-  await db.exec(`
- create role anon;
- create role authenticated;
- create schema auth;
- create schema storage;
- create table auth.users(id uuid primary key);
- insert into auth.users values ('${first}'),('${second}'),('${outsider}');
- create function auth.uid() returns uuid language sql stable as $$
-   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
- $$;
- create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
- create table storage.objects(bucket_id text references storage.buckets, name text);
- alter table storage.objects enable row level security;
- create function storage.foldername(path text) returns text[] language sql immutable as $$
-   select (string_to_array(path, '/'))[1:array_length(string_to_array(path,'/'),1)-1]
- $$;
- grant usage on schema auth,storage to authenticated,anon;
- grant select,insert,delete,update on storage.objects to authenticated,anon;
- create publication supabase_realtime;
- `);
+  await prepareDatabase(db);
+  await db.query("insert into auth.users(id) values ($1),($2),($3)", [
+    first,
+    second,
+    outsider,
+  ]);
   await db.exec(setup);
   const pubSql =
     "select tablename from pg_publication_tables where pubname='supabase_realtime' and schemaname='public'";
