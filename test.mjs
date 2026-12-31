@@ -532,6 +532,17 @@ try {
     })),
   );
   await p.locator(".vision-tile img").nth(6).waitFor({ timeout: 20000 });
+  // Bulk imports go straight to the collage. The original gallery order survives.
+  const tileNames = () =>
+    p.locator(".clipping").evaluateAll((els) => els.map((el) => el.title));
+  const originalOrder = await tileNames();
+  assert.equal(originalOrder.length, 7);
+  assert.equal(await p.locator('.clipping[data-caption="hover"]').count(), 7);
+  await click("Rearrange");
+  await p.locator('.clipping[title="Dream 2"]:first-child').waitFor();
+  const rearranged = await tileNames();
+  assert.notDeepEqual(rearranged, originalOrder);
+  assert.deepEqual([...rearranged].sort(), [...originalOrder].sort());
   await p.locator(".vision summary").click();
   await fill("Board title", "A year to grow");
   await fill("Words to live by", "Look up");
@@ -540,6 +551,10 @@ try {
     .selectOption("squares");
   await click("Save board");
   await p.locator(".mosaic.squares").waitFor();
+  assert.equal(
+    await p.locator(".squares .vision-tile span").first().innerText(),
+    "Dream 1",
+  );
   await p
     .getByRole("combobox", { name: "Layout", exact: true })
     .selectOption("collage");
@@ -568,6 +583,7 @@ try {
   await click("Eliana");
   await click("Vision");
   await p.locator(".vision-tile img").nth(6).waitFor();
+  assert.deepEqual(await tileNames(), rearranged);
   await click("Print / Export");
   await p.locator(".paper img").nth(6).waitFor();
   const eg = await personalPDF("Eliana", 7);
@@ -608,8 +624,10 @@ try {
     .waitFor();
   await click("Single vision");
   await fill("Caption", "A new adventure");
+  await p.getByLabel("Collage framing").selectOption("whole");
   await save();
   await see("A new adventure");
+  await p.locator('.clipping [data-frame="whole"] img').waitFor();
   // A failed import must leave the previous board intact.
   await input.setInputFiles([
     { name: "bad.png", mimeType: "image/png", buffer: Buffer.from("invalid") },
@@ -617,6 +635,30 @@ try {
   await p.getByText(/Import failed/).waitFor();
   assert.equal(await p.locator(".vision-tile img").count(), 7);
   await p.getByRole("button", { name: "Reload", exact: true }).click();
+  await input.setInputFiles(
+    Array.from({ length: 4 }, (_, i) => ({
+      name: "More " + (i + 1) + ".png",
+      mimeType: "image/png",
+      buffer,
+    })),
+  );
+  await p.locator(".clipping img").nth(10).waitFor({ timeout: 20000 });
+  await click("Add vision");
+  await fill("Caption", "Learn to dance");
+  await save();
+  const order = await tileNames();
+  assert.equal(order.length, 12);
+  assert.equal(new Set(order).size, 12);
+  assert.equal(await p.locator(".scrapbook").count(), 2);
+  await p.locator(".wish").filter({ hasText: "Learn to dance" }).waitFor();
+  await click("Print / Export");
+  await section.selectOption("Vision collage");
+  await p.locator(".paper .clipping img").nth(10).waitFor({ timeout: 20000 });
+  assert.equal(await p.locator(".paper .clipping").count(), 12);
+  const collage = await personalPDF("VisionCollage", 2);
+  assert(collage.includes("Look up") && collage.includes("Learn to dance"));
+  assert(!/SECRET|Morning walk|Elias/.test(collage));
+  await click("Vision");
   await click("Health 4 of 5");
   await click("Faith 5 of 5");
   await click("Rest 2 of 5");
