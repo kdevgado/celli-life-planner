@@ -7,6 +7,7 @@ import Weather from "./Weather";
 import { OverviewGrid, overviewLayout } from "./Overview";
 import { reflectionBlocks, ReflectionEditor } from "./DailyReflections";
 import { prepareSounds } from "./layoutSounds";
+import { saveCheck } from "./habitSounds";
 
 import {
   cloud,
@@ -717,13 +718,22 @@ function Planner({ user: account, db, accountId }) {
       {agenda(events.filter((x) => x.date >= day).slice(0, 4))}
     </Card>
   );
-  const markHabit = (dt, h) =>
-    commit({
-      days: { ...d.days, [dt]: { ...d.days[dt], [h]: !check(dt, h) } },
-    });
+  const markHabit = (dt, h) => {
+    const checked = !check(dt, h);
+    const updated = { ...d.days[dt], [h]: checked };
+    return saveCheck(
+      () => commit({ days: { ...d.days, [dt]: updated } }),
+      checked,
+      habits.every((_, index) => updated[index]),
+    );
+  };
   const moments = d.connections?.[week[0]] || {};
   const markWeek = (values) =>
-    commit({ connections: { ...d.connections, [week[0]]: values } });
+    saveCheck(
+      () => commit({ connections: { ...d.connections, [week[0]]: values } }),
+      rituals.some((name) => values[name] && !moments[name]),
+      rituals.every((name) => values[name]),
+    );
   const tracker = (
     <Card
       title="Weekly habits"

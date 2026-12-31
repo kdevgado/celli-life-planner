@@ -38,6 +38,14 @@ try {
   const waitFor = (name, pressed) => btn(name, pressed).waitFor();
   const audit = async () => {
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    // The open dialog fades in. Measure text at the final opacity.
+    await p.evaluate(() =>
+      Promise.allSettled(
+        (document.querySelector("dialog[open]")?.getAnimations() ?? []).map(
+          (a) => a.finished,
+        ),
+      ),
+    );
     const violations = await p.evaluate(async () =>
       (await window.axe.run()).violations.map((v) => [
         v.id,
@@ -86,6 +94,23 @@ try {
     await p.waitForTimeout(245);
     assert.equal(before !== (await frame()), playing);
   };
+  await p.addInitScript(() => {
+    window.drops = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const result = start.apply(this, args);
+      if (Math.abs(this.buffer.duration - 0.6) < 0.001)
+        window.drops.push(args[1]);
+      return result;
+    };
+  });
+  const heard = async (expected) => {
+    await p.waitForFunction(
+      (count) => window.drops.length >= count,
+      expected.length,
+    );
+    assert.deepEqual(await p.evaluate(() => window.drops), expected);
+  };
   await p.goto(server.resolvedUrls.local[0]);
   await date("2027-01-04");
   await waitFor("Scenes");
@@ -100,6 +125,11 @@ try {
   );
   await click("Reading 2027-01-04");
   await waitFor("Reading in scene", true);
+  await btn("Movement in scene").press("Enter");
+  await waitFor("Movement 2027-01-04", true);
+  await click("Movement 2027-01-04");
+  await waitFor("Movement in scene", false);
+  await heard([0.2, 0.2, 0.4, 0]);
   await date("2027-01-05");
   await waitFor("Reading in scene", false);
   await date("2027-01-04");
@@ -150,6 +180,7 @@ try {
   await waitFor("Time together", true);
   await click("An act of appreciation");
   await waitFor("Kindness in scene", true);
+  await heard([0.2, 0.2]);
   await date("2027-01-11");
   await waitFor("Kindness in scene", false);
   await date("2027-01-05");
