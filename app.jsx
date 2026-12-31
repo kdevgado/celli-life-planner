@@ -8,6 +8,7 @@ import { OverviewGrid, overviewLayout } from "./Overview";
 import { reflectionBlocks, ReflectionEditor } from "./DailyReflections";
 import { prepareSounds } from "./layoutSounds";
 import { saveCheck } from "./habitSounds";
+import { activeHabits, HabitIcon, HabitEditor } from "./Habits";
 
 import {
   cloud,
@@ -48,7 +49,6 @@ import {
   CheckCircle2,
   BookOpen,
   Footprints,
-  Flame,
   Smile,
   Sunrise,
   Sprout,
@@ -75,9 +75,7 @@ import { Scenery, SceneEditor } from "./Scenes";
 import "./scenes.css";
 import "./interactions.css";
 import { partner, accountKey, profiles, firstName, eliana } from "./people";
-const spaces = [eliana.id, partner, "Us"],
-  habits = ["Prayer", "Movement", "Reading"],
-  icons = [Flame, Footprints, BookOpen];
+const spaces = [eliana.id, partner, "Us"];
 
 const iso = (d) =>
   [
@@ -521,6 +519,7 @@ function Planner({ user: account, db, accountId }) {
     (a.date + a.time).localeCompare(b.date + b.time),
   );
   const actions = d.goals.flatMap((g) => g.actions);
+  const habits = activeHabits(d.habits);
   const check = (dt, h) => d.days[dt]?.[h];
   const noteKey = shared ? day.slice(0, 7) : day;
   const prompts = shared ? monthPrompts : ["Gratitude", "I AM", "Reflection"];
@@ -659,11 +658,15 @@ function Planner({ user: account, db, accountId }) {
               value: rate(tasks.map((t) => t.done)),
               color: "var(--rose)",
             },
-            {
-              label: "Habits",
-              value: rate(habits.map((_, h) => check(day, h))),
-              color: "var(--sage)",
-            },
+            ...(habits.length
+              ? [
+                  {
+                    label: "Habits",
+                    value: rate(habits.map(({ id }) => check(day, id))),
+                    color: "var(--sage)",
+                  },
+                ]
+              : []),
             {
               label: "Goals",
               value: rate(actions.map((a) => a.done)),
@@ -724,7 +727,7 @@ function Planner({ user: account, db, accountId }) {
     return saveCheck(
       () => commit({ days: { ...d.days, [dt]: updated } }),
       checked,
-      habits.every((_, index) => updated[index]),
+      habits.every(({ id }) => updated[id]),
     );
   };
   const moments = d.connections?.[week[0]] || {};
@@ -738,62 +741,75 @@ function Planner({ user: account, db, accountId }) {
     <Card
       title="Weekly habits"
       icon={Flower2}
-      cls="wide"
+      cls="wide habit-tools"
       action={
-        <small>
-          {fmt(week[0])} – {fmt(week[6])}
-        </small>
+        <div className="habit-header">
+          <small>
+            {fmt(week[0])} – {fmt(week[6])}
+          </small>
+          <button onClick={() => open({ type: "habits" })}>
+            <Pencil /> Edit habits
+          </button>
+        </div>
       }
     >
-      <div className="grid habit-calendar">
-        <span />
-        {week.map((dt) => (
-          <button
-            key={dt}
-            disabled={!inside(dt)}
-            className={dt === day ? "selected" : ""}
-            onClick={() => pick(dt)}
-          >
-            {fmt(dt, { weekday: "short" }).slice(0, 1)}
-            <br />
-            {date(dt).getDate()}
-          </button>
-        ))}
-        {habits.map((name, h) => {
-          const Icon = icons[h];
-          const count = week.filter((dt) => inside(dt) && check(dt, h)).length;
-          const total = week.filter(inside).length;
-          return (
-            <React.Fragment key={name}>
-              <div className="habit-label" data-habit={h}>
-                <Icon />
-                <div>
-                  {name}
-                  <small key={count}>
-                    {count} / {total} days
-                  </small>
+      {!habits.length ? (
+        <button className="empty" onClick={() => open({ type: "habits" })}>
+          <Plus />
+          Add or restore a habit
+        </button>
+      ) : (
+        <div className="grid habit-calendar">
+          <span />
+          {week.map((dt) => (
+            <button
+              key={dt}
+              disabled={!inside(dt)}
+              className={dt === day ? "selected" : ""}
+              onClick={() => pick(dt)}
+            >
+              {fmt(dt, { weekday: "short" }).slice(0, 1)}
+              <br />
+              {date(dt).getDate()}
+            </button>
+          ))}
+          {habits.map(({ label: name, id: h, icon }, i) => {
+            const count = week.filter(
+              (dt) => inside(dt) && check(dt, h),
+            ).length;
+            const total = week.filter(inside).length;
+            return (
+              <React.Fragment key={h}>
+                <div className="habit-label" data-habit={i % 3}>
+                  <HabitIcon icon={icon} />
+                  <div>
+                    {name}
+                    <small key={count}>
+                      {count} / {total} days
+                    </small>
+                  </div>
+                  <i
+                    style={{ width: (100 * count) / total + "%" }}
+                    aria-hidden="true"
+                  />
                 </div>
-                <i
-                  style={{ width: (100 * count) / total + "%" }}
-                  aria-hidden="true"
-                />
-              </div>
-              {week.map((dt) => (
-                <button
-                  key={dt}
-                  data-habit={h}
-                  aria-label={name + " " + dt}
-                  aria-pressed={!!check(dt, h)}
-                  disabled={!inside(dt)}
-                  onClick={() => markHabit(dt, h)}
-                >
-                  {check(dt, h) && <Check />}
-                </button>
-              ))}
-            </React.Fragment>
-          );
-        })}
-      </div>
+                {week.map((dt) => (
+                  <button
+                    key={dt}
+                    data-habit={i % 3}
+                    aria-label={name + " " + dt}
+                    aria-pressed={!!check(dt, h)}
+                    disabled={!inside(dt)}
+                    onClick={() => markHabit(dt, h)}
+                  >
+                    {check(dt, h) && <Check />}
+                  </button>
+                ))}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      )}
     </Card>
   );
   const mood = (
@@ -1255,7 +1271,7 @@ function Planner({ user: account, db, accountId }) {
           done: !!moments[ritual],
           toggle: () => markWeek({ ...moments, [ritual]: !moments[ritual] }),
         }))
-      : habits.map((label, h) => ({
+      : habits.map(({ label, id: h }) => ({
           label,
           tip: label + " · " + fmt(day),
           done: !!check(day, h),
@@ -1477,7 +1493,7 @@ function Planner({ user: account, db, accountId }) {
                   : null
               }
               open={(type) =>
-                type === "scene" ? open({ type: "scene" }) : edit("tasks")
+                type === "task" ? edit("tasks") : open({ type })
               }
             />
           ) : (
@@ -1526,7 +1542,13 @@ function Planner({ user: account, db, accountId }) {
         </fieldset>
         {modal && !editingLayout && (
           <Popup close={() => !busy && open(null)}>
-            {modal.type === "scene" ? (
+            {modal.type === "habits" ? (
+              <HabitEditor
+                saved={d.habits}
+                {...{ busy, msg }}
+                save={(habits) => commit({ habits })}
+              />
+            ) : modal.type === "scene" ? (
               <SceneEditor
                 saved={d.scenery}
                 cool={space === partner}

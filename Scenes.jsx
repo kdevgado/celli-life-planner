@@ -1,10 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Check,
+  ChevronRight,
   Clock3,
   Images,
   Moon,
   Pause,
+  Pencil,
   Play,
   Plus,
   Sun,
@@ -302,6 +304,9 @@ export function Scenery({
           : "Good evening") +
       ", " +
       owner;
+  const [group, setGroup] = useState(0);
+  const groups = Math.ceil(markers.length / 3);
+  const page = group < groups ? group : 0;
   const completed = markers.filter((m) => m.done).length;
   const still = stop || reduced;
   function ripple(x, y) {
@@ -335,8 +340,30 @@ export function Scenery({
           <div className="scene-summary" aria-live="polite">
             {markers.length > 0 && (
               <span key={completed}>
-                {completed} of {markers.length}{" "}
-                {shared ? "weekly moments" : "daily habits"}
+                {shared ? (
+                  <>
+                    {completed} of {markers.length} weekly moments
+                  </>
+                ) : (
+                  <button
+                    className="edit-scene-habits"
+                    aria-label={
+                      completed +
+                      " of " +
+                      markers.length +
+                      (markers.length === 1
+                        ? " daily habit"
+                        : " daily habits") +
+                      ", edit scene habits"
+                    }
+                    title="Edit habits"
+                    onClick={() => open("habits")}
+                  >
+                    {completed} of {markers.length}{" "}
+                    {markers.length === 1 ? "daily habit" : "daily habits"}{" "}
+                    <Pencil />
+                  </button>
+                )}
               </span>
             )}
             {taskCount !== null && (
@@ -345,6 +372,17 @@ export function Scenery({
               </span>
             )}
           </div>
+        )}
+        {groups > 1 && (
+          <button
+            className="cycle-habits"
+            aria-label={
+              "Habits " + (page + 1) + " / " + groups + ", show next habits"
+            }
+            onClick={() => setGroup((page + 1) % groups)}
+          >
+            Habits {page + 1} / {groups} <ChevronRight />
+          </button>
         )}
         <div className="scene-controls">
           <button className="primary" onClick={() => open("task")}>
@@ -385,25 +423,30 @@ export function Scenery({
               : "Check off habits for this date"
           }
         >
-          {markers.map(({ label, tip, done, toggle }) => (
-            <button
-              key={label}
-              title={tip}
-              aria-label={label + " in scene"}
-              aria-pressed={done}
-              onClick={async (event) => {
-                const box = event.currentTarget.getBoundingClientRect();
-                if ((await toggle()) && !done)
-                  ripple(box.left + box.width / 2, box.top + box.height * 0.38);
-              }}
-            >
-              <Emblem scene={scene} done={done} />
-              <span>
-                {done && <Check />}
-                {label}
-              </span>
-            </button>
-          ))}
+          {markers
+            .slice(page * 3, page * 3 + 3)
+            .map(({ label, tip, done, toggle }) => (
+              <button
+                key={label}
+                title={tip}
+                aria-label={label + " in scene"}
+                aria-pressed={done}
+                onClick={async (event) => {
+                  const box = event.currentTarget.getBoundingClientRect();
+                  if ((await toggle()) && !done)
+                    ripple(
+                      box.left + box.width / 2,
+                      box.top + box.height * 0.38,
+                    );
+                }}
+              >
+                <Emblem scene={scene} done={done} />
+                <span>
+                  {done && <Check />}
+                  <b>{label}</b>
+                </span>
+              </button>
+            ))}
         </div>
       )}
       {weather}

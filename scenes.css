@@ -91,6 +91,36 @@ main.customizing > fieldset > .hero.scenic {
 .scene-summary span {
   animation: count-up 0.36s ease-out;
 }
+.scene-summary .edit-scene-habits {
+  pointer-events: auto;
+  font: inherit;
+  color: inherit;
+  padding: 1px 0;
+  gap: 5px;
+  min-height: 28px;
+}
+.scene-summary .edit-scene-habits:hover {
+  background: none;
+  text-decoration: underline;
+}
+.edit-scene-habits svg {
+  width: 13px;
+  height: 13px;
+}
+.scene-copy .cycle-habits {
+  pointer-events: auto;
+  background: #ffffffed;
+  border-radius: 30px;
+  font-size: 13px;
+  padding-inline: 12px;
+  margin-top: 8px;
+}
+.scene-copy .cycle-habits svg {
+  width: 16px;
+}
+.cycle-habits + .scene-controls {
+  margin-top: 9px;
+}
 .scene-controls {
   display: flex;
   gap: 8px;
@@ -204,7 +234,16 @@ main.customizing > fieldset > .hero.scenic {
     background 0.25s,
     transform 0.25s;
 }
+.scene-marks b {
+  min-width: 0;
+  font-weight: inherit;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .scene-marks span svg {
+  flex-shrink: 0;
   height: 13px;
   width: 13px;
   stroke-width: 2.6;

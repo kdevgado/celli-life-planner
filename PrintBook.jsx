@@ -1,3 +1,4 @@
+import { activeHabits } from "./Habits";
 import { eliana, elias, firstName } from "./people";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Camera, Printer, Check } from "lucide-react";
@@ -777,7 +778,7 @@ function PersonalBook({
   const on = (arr, dt) => arr.filter((x) => x.date === dt);
   const tick = (x) => (x.done ? "✓ " : "○ ") + x.title;
   const list = (arr, format) => arr.map(format).join("\n");
-  const habits = ["Prayer", "Movement", "Reading"];
+  const habits = activeHabits(data.habits);
   const journal = notes[day] || {};
   const printDay = blank ? "Date __________________" : dayHeading(day);
   const when = blank
@@ -993,54 +994,64 @@ function PersonalBook({
       }),
     );
   }
-  sheet(
-    "Wellness",
-    "My weekly check-in",
-    when,
-    "personal-wellness",
-    <>
-      <Box title="Daily rhythms" className="sheet-wide">
-        <table>
-          <thead>
-            <tr>
-              <th>Habit</th>
-              {dates.map((dt, i) => (
-                <th key={dt}>
-                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[...habits, "Mood", "Steps"].map((h, i) => (
-              <tr key={h}>
-                <th>{h}</th>
-                {dates.map((dt) => (
-                  <td key={dt}>
-                    {!dt.startsWith("2027")
-                      ? ""
-                      : i === 3
-                        ? days[dt]?.mood
-                        : i === 4
-                          ? steps[dt]?.count
-                          : days[dt]?.[i]
-                            ? "✓"
-                            : ""}
-                  </td>
+  for (let offset = 0; offset < Math.max(habits.length, 1); offset += 6) {
+    const rows = habits.slice(offset, offset + 6);
+    sheet(
+      "Wellness",
+      "My weekly check-in",
+      when,
+      "personal-wellness",
+      <>
+        <Box
+          title={offset ? "Daily rhythms, continued" : "Daily rhythms"}
+          className="sheet-wide"
+        >
+          <table className={rows.length > 3 ? "many-habits" : undefined}>
+            <thead>
+              <tr>
+                <th>Habit</th>
+                {dates.map((dt, i) => (
+                  <th key={dt}>
+                    {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </Box>
-      <Box tone="pink">
-        <Ruled label="What helped me this week?" lines={6} />
-      </Box>
-      <Box tone="sand">
-        <Ruled label="What will I make space for?" lines={6} />
-      </Box>
-    </>,
-  );
+            </thead>
+            <tbody>
+              {[
+                ...rows,
+                { id: "mood", label: "Mood" },
+                { id: "steps", label: "Steps" },
+              ].map(({ id, label }) => (
+                <tr key={id}>
+                  <th>{label}</th>
+                  {dates.map((dt) => (
+                    <td key={dt}>
+                      {!dt.startsWith("2027")
+                        ? ""
+                        : id === "mood"
+                          ? days[dt]?.mood
+                          : id === "steps"
+                            ? steps[dt]?.count
+                            : days[dt]?.[id]
+                              ? "✓"
+                              : ""}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Box>
+        <Box tone="pink">
+          <Ruled label="What helped me this week?" lines={6} />
+        </Box>
+        <Box tone="sand">
+          <Ruled label="What will I make space for?" lines={6} />
+        </Box>
+      </>,
+    );
+  }
   sheet(
     "Journal",
     "My private journal",

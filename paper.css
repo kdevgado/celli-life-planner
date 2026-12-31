@@ -563,6 +563,14 @@
   height: 11mm;
   text-align: center;
 }
+.personal-wellness th:first-child {
+  width: 24%;
+  font-size: 9pt;
+}
+.personal-wellness .many-habits :is(th, td) {
+  height: 7.1mm;
+  padding: 0;
+}
 .personal-wellness thead {
   background: var(--wash);
 }

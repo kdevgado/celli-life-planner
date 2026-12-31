@@ -208,9 +208,80 @@ try {
   await waitFor("Movement 2027-01-05", true);
   await p.emulateMedia({ reducedMotion: "reduce" });
   await motion(false);
+  // Change a previously checked default, then reorder. Days keep stable keys.
+  const field = (name) => p.getByLabel(name, { exact: true });
+  const saveHabits = async () => {
+    await click("Save habits");
+    await p.locator("dialog").waitFor({ state: "detached" });
+  };
+  await click("1 of 3 daily habits, edit scene habits");
+  await field("Habit 2 name").fill("Morning stretch");
+  await field("Icon for Morning stretch").selectOption("Sun");
+  await click("Move Morning stretch up");
+  await click("Add habit");
+  await field("Habit 4 name").fill("reading");
+  await click("Save habits");
+  await p.getByText("Give each habit a different name.").waitFor();
+  await field("Habit 4 name").fill("Fresh air");
+  await fit();
+  await audit();
+  await saveHabits();
+  await waitFor("Morning stretch in scene", true);
+  await fit();
+  await click("Habits 1 / 2, show next habits");
+  await btn("Fresh air in scene").tap();
+  await waitFor("Fresh air 2027-01-05", true);
+  await p.setViewportSize({ width: 1320, height: 890 });
+  await click("Habits & wellness");
+  await click("Edit habits");
+  await click("Archive Morning stretch");
+  await saveHabits();
+  await waitFor("Prayer 2027-01-05", false);
+  assert.equal(await btn("Morning stretch 2027-01-05").count(), 0);
+  await p.reload();
+  await click("Elias");
+  await date("2027-01-05");
+  await waitFor("Fresh air in scene", true);
+  await click("Edit habits");
+  await p.locator(".habit-archive summary").click();
+  await click("Restore Morning stretch");
+  for (const [i, name] of ["Walk", "Music", "Journal"].entries()) {
+    await click("Add habit");
+    await field("Habit " + (i + 5) + " name").fill(name);
+  }
+  await saveHabits();
+  await waitFor("Morning stretch 2027-01-05", true);
+  assert.equal(await p.locator(".habit-label").count(), 7);
+  await click("Print / Export");
+  await field("Print section").selectOption("Wellness");
+  const tables = p.locator(".personal-wellness table");
+  await tables.nth(1).waitFor();
+  assert((await tables.nth(1).innerText()).includes("Journal"));
+  assert(
+    (
+      await tables
+        .locator("tr")
+        .filter({ hasText: "Morning stretch" })
+        .innerText()
+    ).includes("✓"),
+  );
+  assert(
+    await tables.evaluateAll((items) =>
+      items.every(
+        (table) =>
+          table.getBoundingClientRect().bottom <=
+          table.parentElement.getBoundingClientRect().bottom,
+      ),
+    ),
+  );
+  await click("Eliana");
+  await date("2027-01-04");
+  await waitFor("Prayer in scene", true);
+  assert.equal(await p.locator(".habit-label").count(), 3);
+  await waitFor("Movement in scene", false);
   assert.deepEqual(errors, []);
   console.log(
-    "Four animated scenes, persistence, markers, separate spaces, layout, keyboard, accessibility, touch and pause passed.",
+    "Four animated scenes, persistence, habit sounds and editing, multiple print sheets, separate spaces, layout, keyboard, accessibility, touch and pause passed.",
   );
 } finally {
   await browser?.close();
