@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   Images,
   Upload,
+  Shuffle,
   Plus,
   Smartphone,
   Sun,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { canConnect, sourceFor, localDay, readPhone } from "./phone";
 import { firstName } from "./people";
+import { CollagePage, collagePages } from "./Collage";
 import { upload, removePhoto } from "./data";
 
 const moods = ["Low", "Tired", "Okay", "Good", "Great"];
@@ -436,6 +438,7 @@ export function VisionBoard({
   const settings = d.board || {};
   const title = settings.title || firstName(space) + "’s vision board";
   const entries = d.photos;
+  const collage = settings.layout !== "squares";
   async function add(files) {
     if (!files.length) return;
     const added = [];
@@ -447,6 +450,7 @@ export function VisionBoard({
           id: crypto.randomUUID(),
           date: day,
           path,
+          imported: true,
           title:
             file.name
               .replace(/\.[^.]+$/, "")
@@ -470,6 +474,20 @@ export function VisionBoard({
           <h2>{title}</h2>
         </div>
         <div className="board-buttons">
+          {collage && entries.length > 1 && (
+            <button
+              onClick={() =>
+                commit({
+                  board: {
+                    ...settings,
+                    arrangement: (settings.arrangement || 0) + 1,
+                  },
+                })
+              }
+            >
+              <Shuffle /> Rearrange
+            </button>
+          )}
           <button onClick={() => edit("photos")}>
             <Plus />
             Add vision
@@ -525,6 +543,13 @@ export function VisionBoard({
               <option value="squares">Gallery</option>
             </select>
           </label>
+          <label>
+            Collage captions
+            <select name="captions" defaultValue={settings.captions}>
+              <option value="written">Only captions I write</option>
+              <option value="all">Include file names</option>
+            </select>
+          </label>
           <button className="primary">Save board</button>
         </form>
       </details>
@@ -538,8 +563,25 @@ export function VisionBoard({
           Select several photos to create your collage.
           <small>Only photos you add to this space are included.</small>
         </button>
+      ) : collage ? (
+        <div className="mosaic collage">
+          {collagePages(entries, settings.arrangement).map((items, i) => (
+            <CollagePage
+              key={i}
+              page={i}
+              entries={items}
+              data={d}
+              owner={firstName(space)}
+              {...{ storageSpace, db, Photo, edit }}
+            />
+          ))}
+          <small>
+            Tap a picture to edit its caption. Find your collage in Print /
+            Export → Vision collage.
+          </small>
+        </div>
       ) : (
-        <div className={"mosaic " + (settings.layout || "collage")}>
+        <div className="mosaic squares">
           {entries.map((x, i) => {
             const Icon = icons[i % icons.length];
             return (

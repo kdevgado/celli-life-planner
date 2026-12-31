@@ -1,4 +1,5 @@
 import { activeHabits } from "./Habits";
+import { CollagePage, collagePages } from "./Collage";
 import { eliana, elias, firstName } from "./people";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Camera, Printer, Check } from "lucide-react";
@@ -78,7 +79,14 @@ function Sheet({ profile, page, title, tab, hint, children, layout }) {
                   /  2027
               </b>
               {(profile ? personalTabs : tabs).map((t) => (
-                <span key={t} className={t === tab ? "here" : ""}>
+                <span
+                  key={t}
+                  className={
+                    t === (tab === "Vision collage" ? "Vision" : tab)
+                      ? "here"
+                      : ""
+                  }
+                >
                   {t}
                 </span>
               ))}
@@ -882,46 +890,68 @@ function PersonalBook({
       </Box>
     </>,
   );
-  for (let offset = 0; offset < Math.max(1, photos.length); offset += 6) {
-    sheet(
-      "Vision",
-      "My vision board",
-      profile.fullName + "  /  2027",
-      "individual-vision",
-      <>
-        <Box tone="pink" className="sheet-wide">
-          <Ruled
-            label="My vision"
-            lines={1}
-            value={[
-              data.board?.title,
-              data.board?.motto || plan.Identity || plan.Values,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+  if (filter === "Vision collage") {
+    const pages = collagePages(photos, data.board?.arrangement);
+    if (!pages.length) pages.push([]);
+    pages.forEach((entries, page) =>
+      sheet(
+        "Vision collage",
+        "My vision board",
+        profile.fullName + "  /  2027",
+        "individual-collage",
+        entries.length ? (
+          <CollagePage
+            entries={entries}
+            page={page}
+            owner={profile.firstName}
+            {...{ data, storageSpace, db, Photo }}
           />
-        </Box>
-        {nums(6).map((i) => {
-          const x = photos[offset + i];
-          return (
-            <Box key={i}>
-              <div className="photo-window">
-                {x?.path ? (
-                  <Photo item={x} key={x.path} space={storageSpace} db={db} />
-                ) : (
-                  <>
-                    <Camera />
-                    Photo or sketch
-                  </>
-                )}
-              </div>
-              <Ruled lines={1} value={x?.title} />
-            </Box>
-          );
-        })}
-      </>,
+        ) : (
+          <Box className="sheet-wide" title="Add photos or drawings here" />
+        ),
+      ),
     );
-  }
+  } else
+    for (let offset = 0; offset < Math.max(1, photos.length); offset += 6) {
+      sheet(
+        "Vision",
+        "My vision board",
+        profile.fullName + "  /  2027",
+        "individual-vision",
+        <>
+          <Box tone="pink" className="sheet-wide">
+            <Ruled
+              label="My vision"
+              lines={1}
+              value={[
+                data.board?.title,
+                data.board?.motto || plan.Identity || plan.Values,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          </Box>
+          {nums(6).map((i) => {
+            const x = photos[offset + i];
+            return (
+              <Box key={i}>
+                <div className="photo-window">
+                  {x?.path ? (
+                    <Photo item={x} key={x.path} space={storageSpace} db={db} />
+                  ) : (
+                    <>
+                      <Camera />
+                      Photo or sketch
+                    </>
+                  )}
+                </div>
+                <Ruled lines={1} value={x?.title} />
+              </Box>
+            );
+          })}
+        </>,
+      );
+    }
   sheet(
     "Life plan",
     "My 2027 master plan",
@@ -1147,7 +1177,7 @@ export default function PrintBook({
         Array.from(el.querySelectorAll("img"), (img) => img.decode()),
       );
       if (
-        (el.querySelector(".photo-window small") ||
+        (el.querySelector(".photo-window small, .clipping small") ||
           results.some((r) => r.status === "rejected")) &&
         !confirm("Some photos are unavailable. Print without those images?")
       )
@@ -1172,6 +1202,7 @@ export default function PrintBook({
             </option>
             {!profile &&
               Object.keys(groups).map((s) => <option key={s}>{s}</option>)}
+            {profile && <option value="Vision collage">Vision collage</option>}
             <optgroup label="Individual sheets">
               {profile
                 ? personalTabs.map((tab) => (

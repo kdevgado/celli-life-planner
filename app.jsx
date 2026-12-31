@@ -1648,6 +1648,9 @@ function Editor({
     };
     if (!item.title) return alert("Please enter a title.");
     if (type === "photos" && shared) item.special = values.special;
+    if (type === "photos" && !shared && item.title !== x.title)
+      delete item.imported;
+    if (type === "photos" && !shared) item.frame = values.frame;
     if (type === "photos" && values.remove) delete item.path;
     if (type === "events") {
       if (values.end && (!values.time || values.time >= values.end))
@@ -1771,10 +1774,28 @@ function Editor({
             )}
             {type === "photos" && (
               <>
+                {x.path && !shared && (
+                  <div className="vision-original">
+                    <Photo db={db} item={x} space={space} />
+                  </div>
+                )}
                 <label>
                   Photo
                   <input type="file" name="file" accept="image/*" />
                 </label>
+                {!shared && (
+                  <label>
+                    Collage framing
+                    <select name="frame" defaultValue={x.frame}>
+                      <option value="center">Centre and fill</option>
+                      <option value="whole">Fit the whole photo</option>
+                      <option value="top">Keep the top</option>
+                      <option value="bottom">Keep the bottom</option>
+                      <option value="left">Keep the left</option>
+                      <option value="right">Keep the right</option>
+                    </select>
+                  </label>
+                )}
                 {x.path && (
                   <label>
                     <input type="checkbox" name="remove" /> Remove photo
