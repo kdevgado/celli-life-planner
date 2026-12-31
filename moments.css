@@ -262,18 +262,6 @@ body:has(.welcome[open]) {
 input[type="checkbox"]:checked {
   animation: heartbeat 0.38s ease-out;
 }
-.focus-track {
-  height: 6px;
-  background: var(--pale);
-  border-radius: 12px;
-  overflow: hidden;
-  margin-top: 12px;
-}
-.focus-track div {
-  height: 100%;
-  background: var(--rose);
-  transition: width 0.5s linear;
-}
 .foot button {
   font-size: 13px;
   padding: 10px;

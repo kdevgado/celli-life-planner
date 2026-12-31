@@ -155,9 +155,36 @@ try {
   await fill("Daily step goal", "7500");
   await click("Save steps");
   await see("4,321");
+  const elapsed = async () =>
+    Number(
+      await p
+        .getByRole("progressbar", { name: "Focus session" })
+        .getAttribute("aria-valuenow"),
+    );
+  assert.equal(await elapsed(), 0);
   await click("Start");
+  await p.locator(".focus-trail.running").waitFor();
+  await p.clock.fastForward(300000);
+  await p.waitForFunction(
+    () =>
+      Number(
+        document.querySelector(".focus-trail")?.getAttribute("aria-valuenow"),
+      ) >= 299,
+  );
   await click("Pause");
+  await p.locator(".focus-trail:not(.running)").waitFor();
+  const paused = await elapsed();
+  assert(paused >= 299 && paused < 315);
+  await p.clock.fastForward(5000);
+  assert.equal(await elapsed(), paused);
+  await click("Start");
+  await p.locator(".focus-trail.running").waitFor();
+  await p.clock.fastForward(1210000);
+  await see("Session complete");
+  assert.equal(await elapsed(), 1500);
   await click("Reset timer");
+  await see("25:00");
+  assert.equal(await elapsed(), 0);
   await click("Add event");
   await fill("Title", "Lunch");
   await fill("Start", "12:00");

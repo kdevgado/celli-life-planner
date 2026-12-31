@@ -94,6 +94,10 @@ try {
   assert.equal(await btn("Pause scene").count(), 0);
   await btn("Prayer in scene").tap();
   await waitFor("Prayer 2027-01-04", true);
+  assert.equal(
+    await p.locator('.habit-label[data-habit="0"] small').innerText(),
+    "1 / 7 days",
+  );
   await click("Reading 2027-01-04");
   await waitFor("Reading in scene", true);
   await date("2027-01-05");

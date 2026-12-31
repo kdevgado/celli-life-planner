@@ -72,6 +72,7 @@ import PrintBook from "./PrintBook";
 import "./personal.css";
 import { Scenery, SceneEditor } from "./Scenes";
 import "./scenes.css";
+import "./interactions.css";
 import { partner, accountKey, profiles, firstName, eliana } from "./people";
 const spaces = [eliana.id, partner, "Us"],
   habits = ["Prayer", "Movement", "Reading"],
@@ -211,15 +212,80 @@ function Ring({ value, label, color }) {
     </div>
   );
 }
+const sessionSeconds = 25 * 60;
+// A fixed trail shows the elapsed fraction, independent of the moving waves.
+const trailY = (x) =>
+  25 + 7 * Math.sin((x * Math.PI) / 72) - 4 * Math.cos((x * Math.PI) / 36);
+const trail = range(145)
+  .map((i) => [i * 2, trailY(i * 2)].join(","))
+  .join(" ");
+function FocusTrail({ left, active }) {
+  const elapsed = Math.max(0, Math.min(sessionSeconds, sessionSeconds - left));
+  const fraction = elapsed / sessionSeconds;
+  const x = 288 * fraction;
+  return (
+    <div
+      className={"focus-trail" + (active ? " running" : "")}
+      role="progressbar"
+      aria-label="Focus session"
+      aria-valuemin={0}
+      aria-valuemax={sessionSeconds}
+      aria-valuenow={elapsed}
+      aria-valuetext={
+        Math.floor(elapsed / 60) +
+        " minutes and " +
+        (elapsed % 60) +
+        " seconds focused"
+      }
+    >
+      <svg viewBox="-9 0 306 50" preserveAspectRatio="none" aria-hidden="true">
+        <g className="wave-wash">
+          <path d="M-18 29q38-29 76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0V52H-18Z" />
+        </g>
+        <g className="wave-wash second">
+          <path d="M-18 34q38 20 76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0t76 0V52H-18Z" />
+        </g>
+        <polyline
+          points={trail}
+          fill="none"
+          stroke="var(--gold)"
+          strokeWidth="1.3"
+        />
+        <polyline
+          points={trail}
+          fill="none"
+          stroke="var(--wine)"
+          strokeWidth="2.1"
+          pathLength="1"
+          strokeDasharray="1"
+          strokeDashoffset={1 - fraction}
+        />
+        <g transform={"translate(" + x + " " + trailY(x) + ")"}>
+          <circle r="8" fill="var(--paper)" stroke="var(--gold)" />
+          <path
+            d="M0 -6 Q1 -1 6 0 Q1 1 0 6 Q-1 1 -6 0 Q-1 -1 0 -6"
+            fill="var(--wine)"
+          />
+        </g>
+      </svg>
+    </div>
+  );
+}
 function Focus({ timer, change }) {
   const [now, tick] = useState(Date.now);
   useEffect(() => {
-    const id = setInterval(() => tick(Date.now()), 500);
+    if (!timer?.end) return;
+    tick(Date.now());
+    const id = setInterval(() => {
+      const time = Date.now();
+      tick(time);
+      if (time >= timer.end) clearInterval(id);
+    }, 500);
     return () => clearInterval(id);
-  }, []);
+  }, [timer?.end]);
   const left = timer?.end
     ? Math.max(0, Math.ceil((timer.end - now) / 1000))
-    : (timer?.left ?? 1500);
+    : (timer?.left ?? sessionSeconds);
   const active = timer?.end && left > 0;
   return (
     <>
@@ -232,7 +298,9 @@ function Focus({ timer, change }) {
           className="primary"
           onClick={() =>
             change(
-              active ? { left } : { end: Date.now() + (left || 1500) * 1000 },
+              active
+                ? { left }
+                : { end: Date.now() + (left || sessionSeconds) * 1000 },
             )
           }
         >
@@ -244,13 +312,7 @@ function Focus({ timer, change }) {
         </button>
         <small role="status">{left === 0 ? "Session complete" : ""}</small>
       </div>
-      <div className="focus-track" aria-hidden="true">
-        <div
-          style={{
-            width: Math.min(100, Math.max(0, 100 * (1 - left / 1500))) + "%",
-          }}
-        />
-      </div>
+      <FocusTrail {...{ left, active }} />
     </>
   );
 }
@@ -495,7 +557,7 @@ function Planner({ user: account, db, accountId }) {
   );
   function taskRow(t) {
     return (
-      <div className="line" key={t.id}>
+      <div className="line task-line" key={t.id}>
         <input
           type="checkbox"
           aria-label={t.title}
@@ -673,7 +735,7 @@ function Planner({ user: account, db, accountId }) {
         </small>
       }
     >
-      <div className="grid">
+      <div className="grid habit-calendar">
         <span />
         {week.map((dt) => (
           <button
@@ -689,15 +751,27 @@ function Planner({ user: account, db, accountId }) {
         ))}
         {habits.map((name, h) => {
           const Icon = icons[h];
+          const count = week.filter((dt) => inside(dt) && check(dt, h)).length;
+          const total = week.filter(inside).length;
           return (
             <React.Fragment key={name}>
-              <span>
+              <div className="habit-label" data-habit={h}>
                 <Icon />
-                {name}
-              </span>
+                <div>
+                  {name}
+                  <small key={count}>
+                    {count} / {total} days
+                  </small>
+                </div>
+                <i
+                  style={{ width: (100 * count) / total + "%" }}
+                  aria-hidden="true"
+                />
+              </div>
               {week.map((dt) => (
                 <button
                   key={dt}
+                  data-habit={h}
                   aria-label={name + " " + dt}
                   aria-pressed={!!check(dt, h)}
                   disabled={!inside(dt)}

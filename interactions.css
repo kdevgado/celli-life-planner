@@ -1,0 +1,217 @@
+.focus-trail {
+  margin-top: 6px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.focus-trail svg {
+  display: block;
+  width: 100%;
+  height: 46px;
+}
+.wave-wash {
+  fill: var(--pale);
+  opacity: 0.74;
+}
+.wave-wash.second {
+  fill: var(--gold);
+  opacity: 0.19;
+}
+.focus-trail.running .wave-wash {
+  animation: focus-current 9s linear infinite;
+}
+.focus-trail.running .wave-wash.second {
+  animation-duration: 13s;
+  animation-direction: reverse;
+}
+@keyframes focus-current {
+  to {
+    transform: translateX(-304px);
+  }
+}
+
+.habit-calendar [data-habit="0"] {
+  --habit-bg: var(--pale);
+  --habit-ink: var(--wine);
+}
+.habit-calendar [data-habit="1"] {
+  --habit-bg: #def1e7;
+  --habit-ink: #285f49;
+}
+.habit-calendar [data-habit="2"] {
+  --habit-bg: #fbebcb;
+  --habit-ink: #815115;
+}
+.habit-calendar .habit-label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 7px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 12px;
+  text-align: left;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--habit-bg) 72%, white);
+  color: var(--habit-ink);
+}
+.habit-label svg {
+  width: 16px;
+  height: 16px;
+}
+.habit-label small {
+  font-size: 11px;
+  color: inherit;
+  margin-top: 2px;
+  animation: count-up 0.28s ease-out;
+}
+.habit-label i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: var(--habit-ink);
+  height: 3px;
+  transition: width 0.45s cubic-bezier(0.19, 0.82, 0.35, 1);
+}
+.personal .habit-calendar button[data-habit][aria-pressed] {
+  border-color: color-mix(in srgb, var(--habit-ink) 26%, white);
+  background: color-mix(in srgb, var(--habit-bg) 26%, white);
+  color: var(--habit-ink);
+}
+.personal .habit-calendar button[data-habit][aria-pressed="true"] {
+  background: var(--habit-bg);
+  border-color: color-mix(in srgb, var(--habit-ink) 45%, white);
+}
+.task-line {
+  position: relative;
+}
+.task-line button.done {
+  color: var(--muted);
+}
+@media (max-width: 690px) {
+  .habit-calendar .habit-label {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .habit-label svg {
+    display: none;
+  }
+  .habit-calendar.grid {
+    grid-template-columns: 76px repeat(7, minmax(0, 1fr));
+    column-gap: 1px;
+  }
+}
+.arranging .habit-label {
+  padding-block: 4px;
+}
+.arranging .habit-label small,
+.arranging .habit-label svg {
+  display: none;
+}
+.arranging .habit-label {
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-line:has(input:checked)::after {
+    content: "✦";
+    position: absolute;
+    left: 4px;
+    top: 0;
+    color: var(--gold);
+    pointer-events: none;
+    opacity: 0;
+    animation: step-glow 0.65s ease-out;
+  }
+  .task-line:has(input:checked) button {
+    animation: task-settle 0.4s ease-out;
+  }
+  .habit-calendar button[data-habit]:hover {
+    transform: translateY(-2px);
+  }
+  .habit-calendar button[data-habit]:active {
+    transform: scale(0.92);
+  }
+  .feelings button[aria-pressed="true"] {
+    animation: pop-in 0.3s ease-out;
+  }
+  .cards > .overview-grid:not(.arranging) .tile-content > .card {
+    transition:
+      box-shadow 0.28s,
+      translate 0.28s;
+  }
+  .overview-grid:not(.arranging) .tile-content > .card:hover {
+    translate: 0 -2px;
+  }
+  .overview-grid:not(.arranging) .tile-content > .card:hover h2 svg {
+    animation: tip-icon 0.45s ease both;
+  }
+  .overview-grid:not(.arranging) .tile-content > .card:focus-within {
+    box-shadow: 0 7px 25px color-mix(in srgb, var(--wine) 11%, transparent);
+  }
+  .overview-grid:not(.arranging) .tile-content {
+    animation: cards-arrive 0.35s ease-out backwards;
+  }
+  .overview-grid:not(.arranging)
+    .overview-tile:nth-child(3n + 2)
+    .tile-content {
+    animation-delay: 60ms;
+  }
+  .overview-grid:not(.arranging) .overview-tile:nth-child(3n) .tile-content {
+    animation-delay: 120ms;
+  }
+  dialog:not(.welcome)[open] {
+    animation: pop-in 0.22s ease-out;
+  }
+  dialog:not(.welcome)[open]::backdrop {
+    animation: veil-in 0.18s ease;
+  }
+  .daily-row:active {
+    scale: 0.985;
+  }
+}
+@keyframes step-glow {
+  0% {
+    transform: translateY(10px) scale(0.4);
+  }
+  32% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) rotate(75deg) scale(1.2);
+  }
+}
+@keyframes task-settle {
+  35% {
+    transform: translateX(4px);
+  }
+}
+@keyframes cards-arrive {
+  from {
+    opacity: 0.4;
+    translate: 0 9px;
+  }
+}
+@keyframes tip-icon {
+  30% {
+    rotate: -13deg;
+    scale: 1.1;
+  }
+  70% {
+    rotate: 6deg;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0.65;
+    scale: 0.96;
+  }
+  65% {
+    scale: 1.016;
+  }
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
