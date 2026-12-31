@@ -162,8 +162,70 @@ try {
   await tick("Pick a date");
   await click("Goals");
   assert(await check("Pick a date").isChecked());
+  // A saved personal layout from before the addition of goal cards.
+  await p.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const open = indexedDB.open("keyval-store");
+      open.onsuccess = () => resolve(open.result);
+    });
+    const tx = db.transaction("keyval", "readwrite");
+    tx.objectStore("keyval").put(
+      {
+        version: 1,
+        body: {
+          events: [],
+          tasks: [],
+          photos: [],
+          days: {},
+          notes: {},
+          plan: {},
+          overview: {
+            order: ["progress", "timer", "priorities"],
+            hidden: ["timer"],
+            weather: "off",
+          },
+          goals: [
+            {
+              id: "earlier",
+              title: "My earlier goal",
+              date: "2027-06-30",
+              period: "Q2",
+              steps: ["", "Go outside", "", ""],
+              actions: [{ title: "Find a walking route", done: true }],
+            },
+          ],
+        },
+      },
+      "life:Elias Valor",
+    );
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+  });
   await click("Elias");
+  await button("Customize").waitFor();
   assert.equal(await p.locator(".goal-note").count(), 0);
+  assert.equal(
+    await p.locator("[data-block]").first().getAttribute("data-block"),
+    "progress",
+  );
+  assert.equal(await p.locator('[data-block="timer"]').count(), 0);
+  await click("Customize");
+  await click("Choose blocks");
+  await check("My goals").check();
+  await click("Save layout");
+  await button("Customize").waitFor();
+  assert(await check("Find a walking route").isChecked());
+  assert.equal(await p.locator(".goal-note").count(), 1);
+  await click("Edit goal");
+  assert.equal(await field("Q2 milestone").inputValue(), "Go outside");
+  await field("Action 1 due date").fill("2027-06-21");
+  await save();
+  await p
+    .getByText("Due 21 June", { exact: true })
+    .or(p.getByText("Due 21 Jun", { exact: true }))
+    .first()
+    .waitFor();
+  assert(await check("Find a walking route").isChecked());
   assert.deepEqual(errors, []);
   console.log(
     "Goal cards, daily steps, dates, edit, completion, overview, filters, print and separate spaces passed.",
