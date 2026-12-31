@@ -19,8 +19,8 @@ Open the local URL Vite prints. The original empty start.py remains untouched. I
 - Use Today & Week or Calendar to add time blocks. Use the weekly list to change the selected day. A dot marks a day with tasks or events.
 - The welcome illustration plays once when you open the planner. Tap it, choose Skip intro or press Escape to continue. Use Replay welcome in the sidebar to see it again. The system reduced-motion setting skips automatic playback.
 - The focus session is 25 minutes. The star moves along the wave as time passes and stops when paused. The timer saves its end time so returning after closing the tab shows the remaining time.
-- Choose a face in Mood check-in. Select any feelings and save the optional note. Faces and feelings save on selection. Use a weekday to revisit it or Clear check-in to remove that date’s mood, feelings and note. The weekly habits are prayer, movement and reading. Older water entries are ignored and excluded from progress.
-- In Vision, use Add photos to select several pictures together, or Add vision to add a captioned photo or text. Every item in your personal Vision collection appears on that board, including earlier uploads. Camera rolls, the other planner and Us are excluded. Choose Personalise board to set a title, a motto and a collage or gallery layout. Open any tile to edit or remove it. Use JPEG or PNG if your browser cannot decode a phone photo.
+- Choose a face in Mood check-in. Select any feelings and save the optional note. Faces and feelings save on selection. Use a weekday to revisit it or Clear check-in to remove that date’s mood, feelings and note. [Personal habits](#edit-your-habits) start with Prayer, Movement and Reading. Older water entries are ignored and excluded from progress.
+- Open [Vision](#make-a-vision-collage) to turn your photos and written wishes into a scrapbook.
 - The weather card defaults to Sydney. Use the city button to search, then choose a result. [Open-Meteo](https://open-meteo.com/en/docs) provides modelled current conditions, Celsius highs and lows, and the city's local reading time. The card checks every 15 minutes while visible, on return and on request. An unavailable update is labelled. The [city search](https://open-meteo.com/en/docs/geocoding-api) sends search text to Open-Meteo and the forecast sends city coordinates. No GPS permission is requested. The selected city stays on this device for that profile.
 - Weather and Steps follow the actual day. Tasks, check-ins, printouts and calendar entries follow the planner date. Use Enter steps or change goal to log a total for today and set your daily target. The initial goal is 8,000. See [phone setup](#phone-step-sync) for optional device imports.
 - The to-do list belongs to Our Life. Open two tabs at the same address to see local changes without reloading. Personal and shared lists stay separate. Cross-device updates require the account setup below. There is no integration with Apple Reminders or Google Tasks.
@@ -49,6 +49,22 @@ Tap a labelled flower, star or lantern to tick a habit for the selected day. Tap
 
 Use the pause button beside **Scenes** to stop the scenery across all three planners on this device. System reduced motion keeps the scene still. You can still use its markers.
 
+## Edit your habits
+
+Open Eliana or Elias. In **Overview**, tap the pencil beside the daily habit count in the scene. You can also choose **Weekly habits → Edit habits** in Overview or **Habits & wellness**. The latter works even if the block is hidden.
+
+- Tap the icon to choose another, edit the name and use the arrows to move a habit. Choose **Add habit** to start a fresh row. Select **Save habits**. Renaming keeps the same history.
+- Archive a habit to take it out of the tracker, daily progress and wellness printout. In **Archived habits**, choose **Restore** and save to bring back its checkmarks. If you archive everything, use **Edit habits** on the weekly card to start again.
+- The scene shows three at a time. Tap the group number to view the next three. The daily total counts all active habits, including those on other pages. The three weekly moments in Us remain separate.
+- Checking, unchecking and completing a set each play a different water drop after the save succeeds. This also works on the weekly grid and in Us. Device volume and browser playback rules apply. The layout sound preference only affects arranging blocks.
+
+## Make a vision collage
+
+1. Open your own **Vision → Add photos**. Select one image or a batch. Use **Add vision** for a captioned photo or a written wish. Only items added to this personal Vision space appear, including earlier uploads. Use JPEG or PNG if your browser cannot read a phone photo.
+2. **Collage** is the default layout. If you previously selected Gallery, open **Personalise board → Layout → Collage → Save board**. Here you can also set the title, words to live by and whether to show file names on the collage. Without a motto it uses your Identity or Values text if available. Check this before sharing a copy.
+3. Tap **Rearrange** to change the composition. The planner remembers the arrangement and leaves the gallery order intact. Tap any photo to change its caption, adjust **Collage framing**, replace it or remove it. Choose **Fit the whole photo** to keep every edge in view.
+4. **Print / Export → Vision collage** prints the scrapbook separately on A4 landscape sheets. Collections larger than ten items spread across additional sheets. The regular **Vision** sheets retain space for writing, with six entries per page.
+
 ## Daily gratitude and “I am” affirmations
 
 Choose a date in Overview. Tap a numbered line to edit it, or use the pencil to start at the first blank line. Each list has five spaces. Enter moves to the next line. Use **Save** to keep any number of entries. To remove an entry, clear its text and save. The number at the top and the hearts or stars show how many lines are filled.
@@ -66,7 +82,7 @@ Open **Customize** beside the date in Overview.
 3. Choose whether personal weather appears in the greeting, as a block or stays hidden. **Reset layout** restores the default order, visibility and weather placement.
 4. Select **Save layout** to keep changes or **Cancel** to discard them. Escape cancels an active drag. Press Escape again to leave the editor.
 
-**Sound on** and **Sound off** control the short pop effects. This preference applies immediately to all three spaces on this browser, even if you cancel a layout edit. The effects are bundled with the app. Reduced motion removes the extra animation.
+**Sound on** and **Sound off** control the short pop effects for layout editing. This preference applies immediately to all three spaces on this browser, even if you cancel a layout edit. The effects are bundled with the app. Reduced motion removes the extra animation.
 
 Eliana and Elias each have their own saved layout. The Us layout applies to both. Layouts use the same storage and version checks as tasks. In the demo they remain local. With Supabase configured, they belong to the corresponding signed-in planner. Hiding Steps in Overview leaves it available on Habits & wellness. The block choices do not change printing.
 
@@ -74,7 +90,7 @@ Eliana and Elias each have their own saved layout. The Us layout applies to both
 
 Open Eliana or Elias, choose the date, then Print / Export. All except journal creates six base sheets for the day, Monday-based week, Vision, life plan, goals and wellness. The layouts use the owner's colours. Vision adds another sheet for each group of six images or entries. Goals adds one for each group of three. Individual sections and a blank version are available.
 
-Wellness includes the week's moods and recorded step counts. Only **Private journal only** prints the selected date's journal, mood note, feelings and the weekly review. Check the preview before saving or sharing a file. Use the same landscape settings below for all three planners. Print from a desktop browser for the tested PDF path.
+Wellness prints up to six active habits per sheet alongside the week's moods and recorded step counts. Only **Private journal only** prints the selected date's journal, mood note, feelings and the weekly review. Check the preview before saving or sharing a file. Use the same landscape settings below for all three planners. Print from a desktop browser for the tested PDF path.
 
 ## Print your relationship planner
 
@@ -170,7 +186,7 @@ Run `npm run build` and `npm test` with cloud variables absent. The main browser
 | Command | What it checks |
 | --- | --- |
 | `npm run test:goals` | Checklists, dates, progress, filters, print preview, separate spaces and previously saved layouts |
-| `npm run test:scenes` | Scene and lighting choices, marker actions, pause, reduced motion, accessibility and responsive layouts |
+| `npm run test:scenes` | Scenes, audio, habit editing and history, wellness printing, reduced motion, accessibility and responsive layouts |
 | `npm run test:layout` | Drag controls, keyboard navigation, touch scrolling, audio, visibility and daily lists |
 | `npm run test:setup` | Simulated project setup |
 | `npm run test:policies` | Disposable database and storage policy checks |
@@ -183,6 +199,8 @@ The phone test builds a separate copy under review/. It cannot verify a live pro
 - Shared styles live in `style.css`. Personal theme variables and layouts live in `personal.css`. See `interactions.css` for focus, habit and task animations.
 - `Overview.jsx` and `overview.css` control block placement and visibility. The layout sounds use `layoutSounds.js` and `public/layout-pops.wav`.
 - `Goals.jsx` and `goals.css` define goal cards. `Scenes.jsx` and `scenes.css` handle scene controls and markers. `scenery.js` draws the illustrations.
+- `Habits.jsx` and `habits.css` define the editor. `habitSounds.js` plays the effects from `public/habit-drops.wav`. The original three habits retain their numeric log keys. Each added habit has a permanent ID.
+- `Collage.jsx` and `collage.css` share the arrangement and artwork between Vision and the A4 collage.
 - `DailyReflections.jsx` and `reflections.css` contain the five-line editors and cards. `Moments.jsx` and `moments.css` contain the welcome and dashboard interactions.
 - `Personal.jsx` and `Weather.jsx` contain personal cards. `phone.js` handles step queries and `data.js` manages versioned persistence and refreshes.
 - `PrintBook.jsx` and `paper.css` define print and preview layouts. `workbook.js` shares prompts between the editor and paper sheets.
