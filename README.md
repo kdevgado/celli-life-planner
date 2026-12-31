@@ -18,18 +18,36 @@ Open the local URL Vite prints. The original empty start.py remains untouched. I
 - Pick a date before capturing tasks. Click any task text to edit, promote or delete it. Up to three priorities per day. The task ring counts all tasks on the selected day.
 - Use Today & Week or Calendar to add time blocks. Use the weekly list to change the selected day. A dot marks a day with tasks or events.
 - The welcome illustration plays once when you open the planner. Tap it, choose Skip intro or press Escape to continue. Use Replay welcome in the sidebar to see it again. The system reduced-motion setting skips automatic playback.
-- The focus session is 25 minutes. It uses a saved end time, so returning after closing the tab shows the remaining time.
+- The focus session is 25 minutes. The star moves along the wave as time passes and stops when paused. The timer saves its end time so returning after closing the tab shows the remaining time.
 - Choose a face in Mood check-in. Select any feelings and save the optional note. Faces and feelings save on selection. Use a weekday to revisit it or Clear check-in to remove that date’s mood, feelings and note. The weekly habits are prayer, movement and reading. Older water entries are ignored and excluded from progress.
 - In Vision, use Add photos to select several pictures together, or Add vision to add a captioned photo or text. Every item in your personal Vision collection appears on that board, including earlier uploads. Camera rolls, the other planner and Us are excluded. Choose Personalise board to set a title, a motto and a collage or gallery layout. Open any tile to edit or remove it. Use JPEG or PNG if your browser cannot decode a phone photo.
 - The weather card defaults to Sydney. Use the city button to search, then choose a result. [Open-Meteo](https://open-meteo.com/en/docs) provides modelled current conditions, Celsius highs and lows, and the city's local reading time. The card checks every 15 minutes while visible, on return and on request. An unavailable update is labelled. The [city search](https://open-meteo.com/en/docs/geocoding-api) sends search text to Open-Meteo and the forecast sends city coordinates. No GPS permission is requested. The selected city stays on this device for that profile.
 - Weather and Steps follow the actual day. Tasks, check-ins, printouts and calendar entries follow the planner date. Use Enter steps or change goal to log a total for today and set your daily target. The initial goal is 8,000. See [phone setup](#phone-step-sync) for optional device imports.
 - The to-do list belongs to Our Life. Open two tabs at the same address to see local changes without reloading. Personal and shared lists stay separate. Cross-device updates require the account setup below. There is no integration with Apple Reminders or Google Tasks.
 - Vision and Habits & wellness share a monthly Life balance flower. Each rating grows a petal. Tap your current rating again to clear it. These personal ratings stay out of Us.
-- A goal's percentage counts completed lead actions. Overall goal progress counts actions across goals. The shared planner allows three goals. Use the goal pencil for milestones and Roadmap pencils for quarterly themes.
+- Use [goal cards](#goal-cards) to plan small steps. Use the pencils on Roadmap to change quarterly themes.
 - Write saves daily prompts and a Monday-based weekly review. Shared check-ins use the selected month. Photos are resized to 1400 pixels on the longest edge and stored as JPEG. Keep originals separately.
 - In Us, mark moments in This week together. They reset at the start of each Monday-based week, and you can revisit them by changing the date. Another cycles through date ideas. Plan date opens an event you can change before saving.
 - Add photos and notes in Memories. The shared overview shows the selected month’s photos and captions. Use Master plan → Photos for our plan to choose shared memory photos for the cover, vision board and year in review.
 - In Master plan, expand a prompt group to read the saved responses or use its pencil to write. The Eliana and Elias columns on the shared pages contain only text entered in Us. The year-end questions are in Year in review.
+
+## Goal cards
+
+In Eliana, Elias or Us, open **Goals → Add a goal**. You can start with a title and build the checklist as you go. Choose a card colour, life area, target date and annual or quarterly period. Us has room for three shared goals with an owner for each.
+
+- Enter a task in **Next small step**, optionally pick its due date, then press **+**. Tick a step on the card to finish it. Untick it to reopen it.
+- The pencil opens the editor for the goal, its actions and quarterly milestones. You can also delete a goal here. Step dates appear in the corresponding personal or shared printout.
+- Each card shows the fraction of steps finished. A goal stays active until it has at least one step and all steps are done. Use **Active** and **Complete** to filter the board. The Overview goal ring counts completed steps across all goals.
+
+Overview shows the first three cards. Choose **View goals** for the full board. New personal layouts include **My goals**. If you already saved a custom layout, use **Overview → Customize → Choose blocks → My goals → Save layout** to add it without changing your other choices.
+
+## Overview scenes
+
+Open **Overview → Scenes** to preview Koi pond, Flower meadow, Still lake or Snow village. Choose **Day**, **Night** or **Auto**, then **Save scene**. Auto uses daylight from 6 am until 7 pm on your device. Each planner remembers its scene. Both people see the same choice in Us when connected to the same shared planner.
+
+Tap a labelled flower, star or lantern to tick a habit for the selected day. Tap again to undo it. The weekly grid and its day counts update with the scene. In Us the markers update **This week together** for the selected week. Hiding the corresponding block in Customize hides its markers too.
+
+Use the pause button beside **Scenes** to stop the scenery across all three planners on this device. System reduced motion keeps the scene still. You can still use its markers.
 
 ## Daily gratitude and “I am” affirmations
 
@@ -147,7 +165,29 @@ Check the total against the phone and a second signed-in browser. Deny permissio
 
 ## Build and release
 
-Run `npm run build` then `npm test` with cloud variables absent. Run `npm run test:layout` for drag controls, keyboard navigation, touch scrolling, audio, visibility and the daily lists, `npm run test:setup` for a simulated project setup, `npm run test:policies` for the disposable SQL checks and `npm run test:phone` for the signed-in interface. The phone test builds a separate copy under review/ and uses local responses for Auth, database requests, Realtime and native step readings. It cannot verify a live project or phone. The main browser test launches an isolated Chrome profile against dist via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release. Shared styles are in style.css. Personal theme variables, card layouts and transitions are in personal.css. Overview.jsx and overview.css control card placement and visibility. DailyReflections.jsx and reflections.css contain the five-line editors and cards. The layout sounds use layoutSounds.js and public/layout-pops.wav. The shared header uses hills.svg. Personal.jsx and Weather.jsx contain the personal cards, phone.js handles the step query and data.js manages versioned persistence and refreshes. Moments.jsx and moments.css contain the welcome and dashboard interactions. PrintBook.jsx and paper.css define print and preview layouts. workbook.js shares the prompts between the editor and the paper sheets.
+Run `npm run build` and `npm test` with cloud variables absent. The main browser test launches an isolated Chrome profile against dist via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run test:goals` | Checklists, dates, progress, filters, print preview, separate spaces and previously saved layouts |
+| `npm run test:scenes` | Scene and lighting choices, marker actions, pause, reduced motion, accessibility and responsive layouts |
+| `npm run test:layout` | Drag controls, keyboard navigation, touch scrolling, audio, visibility and daily lists |
+| `npm run test:setup` | Simulated project setup |
+| `npm run test:policies` | Disposable database and storage policy checks |
+| `npm run test:phone` | Signed-in interface with simulated Auth, database, Realtime and native steps |
+
+The phone test builds a separate copy under review/. It cannot verify a live project or phone.
+
+### Where to customise the planner
+
+- Shared styles live in `style.css`. Personal theme variables and layouts live in `personal.css`. See `interactions.css` for focus, habit and task animations.
+- `Overview.jsx` and `overview.css` control block placement and visibility. The layout sounds use `layoutSounds.js` and `public/layout-pops.wav`.
+- `Goals.jsx` and `goals.css` define goal cards. `Scenes.jsx` and `scenes.css` handle scene controls and markers. `scenery.js` draws the illustrations.
+- `DailyReflections.jsx` and `reflections.css` contain the five-line editors and cards. `Moments.jsx` and `moments.css` contain the welcome and dashboard interactions.
+- `Personal.jsx` and `Weather.jsx` contain personal cards. `phone.js` handles step queries and `data.js` manages versioned persistence and refreshes.
+- `PrintBook.jsx` and `paper.css` define print and preview layouts. `workbook.js` shares prompts between the editor and paper sheets.
+
+### Netlify release
 
 After explicit release approval, connect the reviewed Git branch to the intended Netlify site or merge into its configured production branch. Check the linked repository and branch before pushing. Use the repo root, npm run build and dist as configured in netlify.toml. Set the two public variables above in the intended Netlify build context. Rebuild after any variable change. Verify the login screen, account isolation and paper output on the approved build. No application server or Netlify functions are required.
 

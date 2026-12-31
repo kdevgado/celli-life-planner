@@ -90,4 +90,14 @@ The earlier prototype was built in the working tree before any feature commits w
 - Print one A4 landscape sheet at actual size to check the margins on your printer.
 - Before using real personal data, complete the [private account setup](README.md#set-up-a-new-free-supabase-project) and verify access from both accounts. The signed phone apps need separate permission checks for Apple Health and Health Connect.
 
+## Goal checklists and interactive Overview
+
+41. Started `feature/goals-and-scenes` from the published `518fc75`. Reviewed the goal screenshot and the supplied recording for examples of dated steps, scene choices and habit interactions. Kept existing planner records and used original illustrations.
+42. `3ba7701` added coloured goal cards to Goals and Overview in all three spaces. Each card has a progress bar, editable checklist, optional step dates and a quick way to add another step. Verified personal and shared changes, completion filters and printed dates.
+43. `eabfbfc` added Koi pond, Flower meadow, Still lake and Snow village with day and night lighting. Connected markers to personal habits and shared weekly moments. Checked keyboard use, reduced motion, pausing, saving and switching spaces at widths from 320 to 1440 pixels.
+44. `1310cb0` connected the focus animation to elapsed time, added weekly habit totals and refined feedback for completing tasks. Used a browser clock to check pausing, resuming, completing and restarting a focus session.
+45. Prepared the Android and iOS projects. Ran the browser, accessibility, layout, scene, goal, simulated phone, setup and local policy tests. All eleven A4 landscape PDF checks passed. Recorded a 22-second local walkthrough using sample data at `review/Our-Life-2027-Walkthrough.mp4`. The recording stays outside Git.
+46. `b7e791f` added an upgrade test with an older personal layout and goal. Verified that adding My goals preserved card order and hidden blocks, and that dating a completed step preserved its checkmark and quarterly milestone.
+47. Updated the [planner guide](README.md#goal-cards) with the controls, files and test commands. Left the changes on the local branch for review. The production site, hosted accounts and physical phones were unchanged.
+
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
