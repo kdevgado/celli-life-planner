@@ -61,6 +61,7 @@ import "./style.css";
 import { Welcome, Connection, DateIdeas, Balance, Highlights } from "./Moments";
 import {
   exercises,
+  rituals,
   pictures,
   monthPrompts,
   promptLabel,
@@ -69,6 +70,8 @@ import {
 } from "./workbook";
 import PrintBook from "./PrintBook";
 import "./personal.css";
+import { Scenery, SceneEditor } from "./Scenes";
+import "./scenes.css";
 import { partner, accountKey, profiles, firstName, eliana } from "./people";
 const spaces = [eliana.id, partner, "Us"],
   habits = ["Prayer", "Movement", "Reading"],
@@ -652,6 +655,13 @@ function Planner({ user: account, db, accountId }) {
       {agenda(events.filter((x) => x.date >= day).slice(0, 4))}
     </Card>
   );
+  const markHabit = (dt, h) =>
+    commit({
+      days: { ...d.days, [dt]: { ...d.days[dt], [h]: !check(dt, h) } },
+    });
+  const moments = d.connections?.[week[0]] || {};
+  const markWeek = (values) =>
+    commit({ connections: { ...d.connections, [week[0]]: values } });
   const tracker = (
     <Card
       title="Weekly habits"
@@ -691,17 +701,7 @@ function Planner({ user: account, db, accountId }) {
                   aria-label={name + " " + dt}
                   aria-pressed={!!check(dt, h)}
                   disabled={!inside(dt)}
-                  onClick={() =>
-                    commit({
-                      days: {
-                        ...d.days,
-                        [dt]: {
-                          ...d.days[dt],
-                          [h]: !check(dt, h),
-                        },
-                      },
-                    })
-                  }
+                  onClick={() => markHabit(dt, h)}
                 >
                   {check(dt, h) && <Check />}
                 </button>
@@ -1087,10 +1087,8 @@ function Planner({ user: account, db, accountId }) {
             <Card title="This week together" icon={Heart}>
               <Connection
                 weekLabel={fmt(week[0]) + " – " + fmt(week[6])}
-                values={d.connections?.[week[0]]}
-                onToggle={(v) =>
-                  commit({ connections: { ...d.connections, [week[0]]: v } })
-                }
+                values={moments}
+                onToggle={markWeek}
               />
             </Card>
           ),
@@ -1164,6 +1162,21 @@ function Planner({ user: account, db, accountId }) {
     editingLayout ? modal.layout : d.overview,
     shared,
   );
+  const markers = layout.hidden.includes(shared ? "together" : "habits")
+    ? []
+    : shared
+      ? rituals.map((ritual, i) => ({
+          label: ["Together", "Kindness", "Fun & rest"][i],
+          tip: ritual,
+          done: !!moments[ritual],
+          toggle: () => markWeek({ ...moments, [ritual]: !moments[ritual] }),
+        }))
+      : habits.map((label, h) => ({
+          label,
+          tip: label + " · " + fmt(day),
+          done: !!check(day, h),
+          toggle: () => markHabit(day, h),
+        }));
   const content = {
     Overview: (
       <OverviewGrid
@@ -1231,15 +1244,6 @@ function Planner({ user: account, db, accountId }) {
     Memories: months.map((_, i) => album(i)),
     Roadmap: roadmap,
   };
-  const greeting = shared
-    ? "Our life together"
-    : (new Date().getHours() < 12
-        ? "Good morning"
-        : new Date().getHours() < 18
-          ? "Good afternoon"
-          : "Good evening") +
-      ", " +
-      firstName(space);
   const datePicker = (
     <div className="date">
       {day !== current() && inside(iso(new Date())) && (
@@ -1363,76 +1367,44 @@ function Planner({ user: account, db, accountId }) {
         </div>
         {!modal && msg}
         <fieldset disabled={busy}>
-          <div className={home ? "hero" : "heading"}>
-            {home && !shared && (
-              <div className="sun-art" aria-hidden="true">
-                <svg viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice">
-                  <circle cx="318" cy="138" r="72" fill="white" opacity=".85" />
-                  {[85, 96, 108].map((r) => (
-                    <circle
-                      key={r}
-                      cx="318"
-                      cy="138"
-                      r={r}
-                      stroke="var(--gold)"
-                      fill="none"
-                      opacity=".56"
-                    />
-                  ))}
-                  <path
-                    d="M158 72q9 0 15 7 5-9 16-11m8-21q8-1 11 5 4-7 11-7"
-                    stroke="var(--wine)"
-                    strokeWidth="1.4"
-                    fill="none"
-                  />
-                  {[
-                    "M0 185Q125 109 254 147T600 100",
-                    "M0 135Q128 130 228 185T600 136",
-                    "M0 180Q158 253 347 178T600 197",
-                    "M0 230Q190 175 360 221T600 172",
-                  ].map((p, i) => (
-                    <g key={p}>
-                      <path
-                        d={p + "V240H0Z"}
-                        fill={i % 2 ? "var(--rose)" : "var(--pale)"}
-                        opacity={0.4 + i * 0.09}
-                      />
-                      <path
-                        d={p}
-                        stroke="var(--gold)"
-                        strokeWidth="1.3"
-                        fill="none"
-                      />
-                    </g>
-                  ))}
-                </svg>
+          {home ? (
+            <Scenery
+              key={space}
+              saved={d.scenery}
+              cool={space === partner}
+              owner={firstName(space)}
+              {...{ shared, markers }}
+              paused={!!modal || welcome}
+              taskCount={
+                layout.hidden.includes("priorities")
+                  ? null
+                  : tasks.filter((t) => !t.done).length
+              }
+              dateLabel={fmt(day, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+              weather={
+                layout.weather === "banner" &&
+                !layout.hidden.includes("weather")
+                  ? weatherCard
+                  : null
+              }
+              open={(type) =>
+                type === "scene" ? open({ type: "scene" }) : edit("tasks")
+              }
+            />
+          ) : (
+            <div className="heading">
+              <div>
+                <small>{firstName(space)} / 2027</small>
+                <h1>{page}</h1>
               </div>
-            )}
-            <div>
-              <small>
-                {home
-                  ? fmt(day, {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })
-                  : firstName(space) + " / 2027"}
-              </small>
-              <h1>{home ? greeting : page}</h1>
-              {home && (
-                <button className="primary" onClick={() => edit("tasks")}>
-                  <Plus />
-                  New task
-                </button>
-              )}
+              {datePicker}
             </div>
-            {home &&
-              layout.weather === "banner" &&
-              !layout.hidden.includes("weather") &&
-              weatherCard}
-            {!home && datePicker}
-          </div>
+          )}
           {home && (
             <div className="sub">
               <h2>{shared ? "Our day" : "My day"}</h2>
@@ -1470,7 +1442,14 @@ function Planner({ user: account, db, accountId }) {
         </fieldset>
         {modal && !editingLayout && (
           <Popup close={() => !busy && open(null)}>
-            {modal.type === "reflections" ? (
+            {modal.type === "scene" ? (
+              <SceneEditor
+                saved={d.scenery}
+                cool={space === partner}
+                {...{ shared, msg, busy }}
+                save={(scenery) => commit({ scenery })}
+              />
+            ) : modal.type === "reflections" ? (
               <ReflectionEditor
                 {...{ modal, log, record, shared, busy, msg }}
                 owner={firstName(space)}

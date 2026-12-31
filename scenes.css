@@ -1,0 +1,537 @@
+.hero.scenic {
+  --veil: 255 245 248;
+  --letters: var(--wine);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(292px, 42%) minmax(230px, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  padding: 25px clamp(18px, 2.4vw, 38px);
+  min-height: clamp(275px, 21.6vw, 325px);
+  border: 1px solid var(--line);
+  background: rgb(var(--veil));
+  color: var(--letters);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--wine) 6%, transparent);
+}
+main.customizing > fieldset > .hero.scenic {
+  display: none;
+}
+.cyan .hero.scenic {
+  --veil: 234 253 255;
+}
+.shared .hero.scenic {
+  --veil: 255 245 229;
+}
+.hero.scenic.evening {
+  --veil: 25 28 58;
+  --letters: #fff9ea;
+}
+.scenic > canvas,
+.scenic::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.scenic > canvas {
+  animation: scene-in 0.55s ease both;
+}
+.scenic::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--veil) / 0.98),
+    rgb(var(--veil) / 0.93) 22%,
+    rgb(var(--veil) / 0.78) 33%,
+    rgb(var(--veil) / 0.32) 45%,
+    transparent 56%
+  );
+  pointer-events: none;
+}
+.scenic .scene-copy {
+  grid-column: 1;
+  pointer-events: none;
+  align-self: center;
+}
+.scenic .scene-copy small {
+  color: inherit;
+  letter-spacing: 0.13em;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.scenic .scene-copy h1 {
+  font: 600 clamp(38px, 3.6vw, 59px)/1.03 var(--serif);
+  letter-spacing: -0.041em;
+  text-wrap: balance;
+  color: inherit;
+  margin: 11px 0 12px;
+}
+.scene-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  gap: 0 8px;
+  font-weight: 500;
+}
+.evening .scene-summary {
+  color: inherit;
+}
+.scene-summary span + span::before {
+  content: "·";
+  font-weight: 600;
+  margin-right: 8px;
+}
+.scene-summary span {
+  animation: count-up 0.36s ease-out;
+}
+.scene-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 22px;
+}
+.scene-controls button {
+  pointer-events: auto;
+  border-radius: 30px;
+  min-height: 43px;
+  font-size: 14px;
+  padding: 8px 15px;
+  gap: 6px;
+}
+.scene-controls button:not(.primary) {
+  background: #ffffffdc;
+  border: 1px solid #fffffffa;
+  box-shadow: 0 3px 10px #382e540b;
+}
+.scene-controls button:not(.primary):hover {
+  background: white;
+  transform: translateY(-2px);
+}
+.scene-controls .scene-pause {
+  width: 43px;
+  height: 43px;
+  padding: 0;
+}
+.scene-controls svg {
+  width: 17px;
+  height: 17px;
+}
+.scene-pause svg {
+  fill: currentColor;
+  stroke-width: 1px;
+  width: 14px;
+}
+.scenic.evening .primary {
+  background: var(--pale);
+  color: var(--wine);
+}
+.scenic :focus-visible {
+  outline: 3px solid var(--wine);
+  box-shadow: 0 0 0 6px white;
+  outline-offset: 1px;
+}
+.scenic :is(.weather, .city-search) {
+  grid-column: 3;
+  width: clamp(188px, 15vw, 212px);
+  background: #fffffff0;
+  box-shadow: 0 6px 30px #0f244a14;
+  backdrop-filter: blur(13px);
+  padding: 10px 13px 12px;
+}
+.scenic .weather {
+  display: block;
+}
+.scenic .weather button {
+  overflow-wrap: anywhere;
+}
+.scenic .scene-marks {
+  pointer-events: none;
+  grid-column: 2;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 1px;
+  align-self: end;
+  padding-bottom: 9px;
+  max-width: 540px;
+  width: 100%;
+  justify-self: center;
+}
+.scene-marks button {
+  pointer-events: auto;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 32px;
+  color: #253e3f;
+  flex: 1;
+  max-width: 112px;
+}
+.scene-marks button:nth-child(2) {
+  margin-bottom: 44px;
+}
+.scene-marks button:nth-child(3) {
+  margin-bottom: 10px;
+}
+.scene-marks button:hover,
+.scene-marks button[aria-pressed="true"] {
+  background: none;
+}
+.scene-marks span {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  border-radius: 20px;
+  background: #ffffffef;
+  font-weight: 600;
+  font-size: 12px;
+  min-height: 27px;
+  max-width: 100%;
+  padding: 5px 9px;
+  box-shadow: 0 4px 11px #1c133422;
+  transition:
+    background 0.25s,
+    transform 0.25s;
+}
+.scene-marks span svg {
+  height: 13px;
+  width: 13px;
+  stroke-width: 2.6;
+}
+.scene-marks button[aria-pressed="true"] span {
+  background: #fff4ca;
+  color: #623b18;
+}
+.scene-marks button:hover span {
+  background: white;
+  transform: translateY(-3px);
+}
+.scene-marks .scene-emblem {
+  width: clamp(52px, 4.4vw, 72px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 5px 5px #08203242);
+  animation: bobbing 4.2s ease-in-out infinite alternate;
+  transition: scale 0.35s;
+}
+.scene-marks button:nth-child(2) .scene-emblem {
+  animation-delay: -1.8s;
+}
+.scene-marks button:nth-child(3) .scene-emblem {
+  animation-delay: -3s;
+}
+.scene-marks button:hover .scene-emblem {
+  scale: 1.15;
+}
+.scene-bloom,
+.scene-star,
+.scene-lantern {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.55s cubic-bezier(0.18, 1, 0.23, 1.35),
+    filter 0.5s;
+}
+.scene-marks [aria-pressed="false"] .scene-bloom {
+  transform: scale(0.38) rotate(-42deg);
+}
+.scene-marks [aria-pressed="false"] .scene-star {
+  transform: scale(0.63);
+}
+.scene-marks
+  [aria-pressed="true"]
+  :is(.scene-bloom, .scene-star, .scene-lantern) {
+  filter: drop-shadow(0 0 9px #ffdf73);
+}
+.scene-marks [aria-pressed="true"] .scene-lantern {
+  transform: translateY(-4px);
+}
+.scene-marks [aria-pressed="true"] .scene-star {
+  transform: rotate(90deg) scale(1.15);
+}
+.still .scene-marks .scene-emblem {
+  animation: none;
+}
+.still .scene-emblem,
+.still .scene-emblem * {
+  transition: none;
+}
+@keyframes bobbing {
+  0% {
+    transform: translateY(1px) rotate(-3deg);
+  }
+  100% {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+@keyframes count-up {
+  from {
+    opacity: 0.55;
+    transform: translateY(4px);
+  }
+}
+@keyframes scene-in {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.scene-editor > p {
+  margin: 10px 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.scene-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.scene-options button {
+  display: grid;
+  grid-template-columns: 1fr;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+.scene-options button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--wine);
+}
+.scene-options button:hover {
+  translate: 0 -2px;
+}
+.scene-options canvas {
+  width: 100%;
+  height: 86px;
+}
+.scene-options span {
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+}
+.scene-options span svg {
+  width: 16px;
+  color: var(--wine);
+}
+.scene-light {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  margin: 18px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.scene-light button {
+  font-size: 14px;
+  flex: auto;
+  gap: 6px;
+}
+.scene-light svg {
+  width: 16px;
+}
+.scene-light button[aria-pressed="true"] {
+  background: var(--wine);
+  color: white;
+}
+.scene-editor header {
+  justify-content: flex-end;
+}
+@media (max-width: 1160px) {
+  .hero.scenic {
+    padding-inline: 22px;
+  }
+  .scene-marks span {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  .scene-marks .scene-emblem {
+    width: 51px;
+  }
+  .scene-controls button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 790px), (min-width: 981px) and (max-width: 1070px) {
+  .hero.scenic {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 125px;
+    align-items: start;
+    padding: 21px 21px 16px;
+    gap: 12px;
+  }
+  .scenic::before {
+    background: linear-gradient(
+      140deg,
+      rgb(var(--veil)) 3%,
+      rgb(var(--veil) / 0.87) 31%,
+      transparent 70%
+    );
+  }
+  .scenic .scene-marks {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-self: center;
+    max-width: 440px;
+    gap: 4px;
+    padding-bottom: 0;
+  }
+  .scene-marks button:nth-child(2) {
+    margin-bottom: 26px;
+  }
+  .scenic :is(.weather, .city-search) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .scenic .scene-copy h1 {
+    font-size: clamp(32px, 4.9vw, 42px);
+  }
+  .scene-controls {
+    margin-top: 14px;
+  }
+  .hero.scenic:not(:has(.scene-marks)) {
+    grid-template-rows: auto;
+  }
+}
+@media (max-width: 594px) {
+  .hero.scenic {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: start;
+    gap: 17px;
+    padding: 22px 16px 15px;
+    min-height: 278px;
+  }
+  .scenic > canvas {
+    top: 97px;
+    height: calc(100% - 97px);
+  }
+  .scenic::before {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--veil)) 97px,
+      rgb(var(--veil) / 0.88) 135px,
+      transparent 220px
+    );
+  }
+  .scenic .scene-copy {
+    align-self: start;
+  }
+  .scenic .scene-copy h1 {
+    margin: 6px 0 8px;
+    font-size: clamp(28px, 8.25vw, 37px);
+  }
+  .scenic .scene-copy small {
+    font-size: 10px;
+    letter-spacing: 0.09em;
+  }
+  .scene-summary {
+    font-size: 13px;
+  }
+  .scene-controls {
+    gap: 6px;
+    margin-top: 11px;
+  }
+  .scene-controls button {
+    font-size: 13px;
+    gap: 5px;
+    min-height: 40px;
+  }
+  .scene-controls .scene-pause {
+    width: 39px;
+    height: 40px;
+  }
+  .scenic .scene-marks {
+    align-self: center;
+    padding: 35px 0 4px;
+    min-height: 150px;
+    gap: 1px;
+  }
+  .scene-marks button:nth-child(2) {
+    margin-bottom: 25px;
+  }
+  .scenic :is(.weather, .city-search) {
+    width: 100%;
+    padding: 5px 12px 9px;
+  }
+  .scenic .weather {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+  }
+  .scenic .weather .conditions {
+    margin: 0;
+  }
+  .scenic .weather .conditions svg {
+    width: 23px;
+  }
+  .scenic .weather .conditions strong {
+    font-size: 23px;
+  }
+  .scenic .weather a {
+    align-self: end;
+  }
+  .scenic .weather-place {
+    grid-column: 1/-1;
+  }
+  .scenic .weather:not(:has(.conditions)) {
+    display: block;
+  }
+  .scenic:not(:has(.scene-marks)) :is(.city-search, .weather) {
+    margin-top: 72px;
+  }
+}
+@media (max-width: 380px) {
+  .hero.scenic {
+    padding-inline: 12px;
+  }
+  .scene-controls button {
+    padding-inline: 9px;
+  }
+  .scene-marks span {
+    padding-inline: 5px;
+  }
+  .scene-marks .scene-emblem {
+    width: 46px;
+  }
+  .scene-options {
+    gap: 8px;
+  }
+  .scene-options span {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .scene-light button {
+    padding-inline: 4px;
+    font-size: 13px;
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-marks button:hover .scene-emblem {
+    scale: 1;
+  }
+  .scene-options button:hover {
+    translate: 0;
+  }
+}
