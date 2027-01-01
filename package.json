@@ -14,7 +14,7 @@
     "test:goals": "node test-goals.mjs",
     "test:layout": "node test-layout.mjs",
     "setup:accounts": "node setup-accounts.mjs",
-    "test:setup": "node test-setup.mjs"
+    "test:setup": "node test-setup.mjs && node test-realtime-setup.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
