@@ -605,7 +605,8 @@ dialog form header {
     padding: 14px;
   }
   /* Leave room to scroll the final card above the host's floating widget. */
-  body:has(> iframe) main {
+  body:has(> iframe) main,
+  body:has(> iframe) main.account-screen {
     padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
   .bar {

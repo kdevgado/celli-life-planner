@@ -186,6 +186,25 @@ async function member(i, first, theme, width) {
     path: "review/register-" + width + ".png",
     fullPage: true,
   });
+  if (width < 690) {
+    // Netlify adds a floating iframe only to the hosted page.
+    const clearance = await page.evaluate(async () => {
+      const badge = document.createElement("iframe");
+      badge.title = "Hosting badge";
+      badge.style.cssText =
+        "position:fixed;right:18px;bottom:18px;width:170px;height:38px;border:0";
+      document.body.append(badge);
+      await document.fonts.ready;
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const gap =
+        badge.getBoundingClientRect().top -
+        document.querySelector(".login-help").getBoundingClientRect().bottom;
+      badge.remove();
+      window.scrollTo(0, 0);
+      return gap;
+    });
+    assert(clearance >= 0, "Hosting badge must clear the privacy reminder");
+  }
   await fill(page, "First name", first);
   await page.getByLabel(/Last name/).fill("Lee");
   if (theme === "cyan") await click(page, "Cyan & gold");
