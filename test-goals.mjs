@@ -1,9 +1,9 @@
-import { preview } from "vite";
+import { demoPreview } from "./demo-preview.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 mkdirSync("review", { recursive: true });
-const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+const server = await demoPreview("test-goals");
 let browser;
 try {
   browser = await chromium.launch({ channel: "chrome" });

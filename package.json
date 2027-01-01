@@ -9,7 +9,7 @@
     "mobile:android": "npm run build && node mobile.mjs android",
     "mobile:ios": "npm run build && node mobile.mjs ios",
     "test:policies": "node policies.mjs",
-    "test:registration": "node test-registration.mjs",
+    "test:registration": "node test-registration.mjs && node test-members.mjs",
     "test:phone": "node test-phone.mjs",
     "test:scenes": "node test-scenes.mjs",
     "test:goals": "node test-goals.mjs",
