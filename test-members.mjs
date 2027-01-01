@@ -72,6 +72,7 @@ async function member(i, first, theme, width) {
     await page.goto("about:blank");
     await page.goto(base + "#" + hash);
   }
+  let registrationClosed = i === 8;
   await page.route(origin + "/**", async (r) => {
     try {
       const req = r.request(),
@@ -80,6 +81,13 @@ async function member(i, first, theme, width) {
       const body = req.postDataJSON() || {};
       const json = (data) => r.fulfill({ json: data });
       if (path === "/auth/v1/signup") {
+        if (registrationClosed) {
+          registrationClosed = false;
+          return r.fulfill({
+            status: 422,
+            json: { code: "signup_disabled", message: "Signups disabled" },
+          });
+        }
         assert.equal(body.email, address);
         assert.equal(body.password, password);
         assert.equal(url.searchParams.get("redirect_to"), base);
@@ -183,6 +191,10 @@ async function member(i, first, theme, width) {
   if (theme === "cyan") await click(page, "Cyan & gold");
   await fill(page, "Email", address);
   await fill(page, "Password", password);
+  if (i === 8) {
+    await click(page, "Create account");
+    await page.getByText(/Registration hasn’t opened/).waitFor();
+  }
   await click(page, "Create account");
   await page.getByRole("heading", { name: "Check your inbox" }).waitFor();
   assert.equal(
@@ -288,6 +300,34 @@ try {
     personal,
     /Mira|Eliana|Elias|Train together|Our first date/,
   );
+  // Identical names must still produce distinct ownership choices and fields.
+  await db.query(
+    "update public.planner_accounts set first_name='Alex' where user_id=$1",
+    [identity(8)],
+  );
+  await b.reload();
+  await click(b, "Us");
+  await click(b, "Goals");
+  await click(b, "Edit goal");
+  const owner = b.getByRole("combobox", { name: "Owner", exact: true });
+  assert.equal(await owner.inputValue(), "person-2");
+  assert.deepEqual(await owner.locator("option").allTextContents(), [
+    "Together",
+    "Alex (1)",
+    "Alex (2)",
+  ]);
+  await click(b, "Close");
+  await click(b, "Check-in");
+  await click(b, "Write");
+  await fill(b, "Alex (1)’s next action", "Organise tickets");
+  await fill(b, "Alex (2)’s next action", "Book a table");
+  await click(b, "Save");
+  await b.getByText("Book a table", { exact: true }).waitFor();
+  await a.reload();
+  await click(a, "Us");
+  await click(a, "Check-in");
+  await a.getByText("Organise tickets", { exact: true }).waitFor();
+  await a.getByText("Book a table", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Two separate browsers registered, paired, persisted private and shared tasks, assigned a goal, and printed isolated plans. Auth and delivery simulated locally.",

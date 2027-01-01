@@ -43,8 +43,22 @@ function describe(member) {
     const other = profile("person-" + (3 - member.seat), "Former partner", "");
     people.splice(member.seat === 1 ? 1 : 0, 0, other);
   }
+  const personal = member && people[member.seat - 1];
+  if (
+    member &&
+    people.length === 2 &&
+    people[0].firstName === people[1].firstName
+  ) {
+    const sameName = people[0].fullName === people[1].fullName;
+    people.forEach((p, i) => {
+      people[i] = {
+        ...p,
+        firstName: sameName ? p.firstName + " (" + (i + 1) + ")" : p.fullName,
+      };
+    });
+  }
   const profiles = Object.fromEntries(people.map((p) => [p.id, p]));
-  if (member) profiles.Personal = people[member.seat - 1] ?? people[0];
+  if (personal) profiles.Personal = personal;
   const firstName = (id) => profiles[id]?.firstName ?? id;
   return { people, profiles, firstName, ...sharedWorkbook(people) };
 }
