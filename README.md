@@ -115,7 +115,7 @@ The base workbook uses 13 sheets at 297 × 210 mm. Six months fit on each memory
 
 ## Enable registration on the linked project
 
-Public signup is a separate release step. The current production site and project settings stay unchanged when you build this branch. **Keep the original database. Skip the fresh project and code-based setup sections below.**
+Building locally leaves the production site and Supabase settings unchanged. Publishing the approved branch to `main` triggers the Netlify production build. **Keep the original database. Skip the fresh project and code-based setup sections below.**
 
 1. Run `npm run setup:registration` on the computer with `.env.local`. Open the generated `review/registration-setup.html` in your browser. It includes project links and a button to copy the SQL. This command works offline, uses the public project reference and makes no cloud changes. No new management token is required.
 2. In the existing project's **SQL Editor**, run [registration.sql](registration.sql) in full. It expects the original `members`, `planners`, `albums` and policies to be in place. The migration is repeatable and keeps earlier accounts and records. Do not run `setup.sql` or `npm run setup:accounts` on the linked project for this update.
@@ -270,5 +270,7 @@ The phone test builds a separate copy under review/. It cannot verify a live pro
 
 ### Netlify release
 
-After explicit release approval, connect the reviewed Git branch to the intended Netlify site or merge into its configured production branch. Check the linked repository and branch before pushing. Use the repo root, npm run build and dist as configured in netlify.toml. Set the two public variables above in the intended Netlify build context. Rebuild after any variable change. Verify the login screen, account isolation and paper output on the approved build. No application server or Netlify functions are required.
+The approved site is [celli-life-planner.netlify.app](https://celli-life-planner.netlify.app/). Netlify builds GitHub `main` from the repository root with `npm run build` and publishes `dist`. Confirm the release is approved and check the remote branch before pushing. The [production context in netlify.toml](https://docs.netlify.com/build/configure-builds/file-based-configuration/) defines only the linked Supabase URL and [browser publishable key](https://supabase.com/docs/guides/api/api-keys). These values are public in the built app. Keep secret keys, management tokens, private addresses and SMTP settings out of the repository and the frontend.
+
+When changing the backend or rotating a publishable key, update these two production values and your ignored local settings, then rebuild. Preview builds without their own public settings use local demo mode. Old demo data remains in the original browser. Signing in does not upload that data. Verify the published commit, sign-in, registration, account isolation and A4 output on the approved release.
 

@@ -4,3 +4,7 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# Public browser settings for production only. Keep admin and SMTP credentials out of this file.
+[context.production.environment]
+  VITE_SUPABASE_URL = "https://btptxjxiyrgnwbkfsunz.supabase.co"
+  VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0CZzBkddEFsdAImc1vnk1w_DGZsWeEO"
