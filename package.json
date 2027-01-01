@@ -14,6 +14,7 @@
     "test:scenes": "node test-scenes.mjs",
     "test:goals": "node test-goals.mjs",
     "test:layout": "node test-layout.mjs",
+    "setup:registration": "node registration-guide.mjs",
     "setup:accounts": "node setup-accounts.mjs",
     "test:setup": "node test-setup.mjs && node test-realtime-setup.mjs"
   },

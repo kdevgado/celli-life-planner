@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Our Life · Open registration</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(130deg, #fff0f3, #fffcf8 50%, #e6f8fb);
+        color: #472e38;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 770px;
+        margin: auto;
+        padding: clamp(16px, 5vw, 54px) 16px;
+      }
+      section {
+        margin-top: 16px;
+        border-radius: 22px;
+        background: #ffffffdf;
+        padding: clamp(18px, 4vw, 30px);
+        box-shadow: 0 6px 22px #9651410c;
+      }
+      h1,
+      h2 {
+        font:
+          400 2.8em/1 Georgia,
+          serif;
+        margin: 12px 0 16px;
+      }
+      h2 {
+        font-size: 1.6em;
+        margin: 0;
+      }
+      small {
+        letter-spacing: 0.13em;
+        color: #866023;
+        font-weight: 700;
+      }
+      a {
+        color: #78304c;
+        text-underline-offset: 3px;
+      }
+      button {
+        background: #7c304e;
+        color: white;
+        padding: 11px 18px;
+        border: 0;
+        border-radius: 24px;
+        font: 600 15px system-ui;
+        cursor: pointer;
+        margin: 0 10px 8px 0;
+      }
+      summary {
+        cursor: pointer;
+        margin-top: 10px;
+        color: #60454c;
+      }
+      textarea {
+        width: 100%;
+        min-height: 230px;
+        resize: vertical;
+        margin-top: 9px;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      p:last-child {
+        margin-bottom: 0;
+      }
+      [role="status"] {
+        color: #345641;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>OUR LIFE &nbsp; / &nbsp; 2027 &nbsp; · &nbsp; OWNER GUIDE</small>
+      <h1>Open registration</h1>
+      <p>
+        One setup for everyone. Eliana and Elias keep their accounts. New
+        members start with private planners and can invite one partner each.
+      </p>
+      <p>
+        This guide works offline. You make the changes in
+        <a href="PROJECT_DASHBOARD" target="_blank" rel="noreferrer"
+          >your existing Supabase project</a
+        >. No new project or access token is needed.
+      </p>
+      <section>
+        <h2>1. Add member and invitation support</h2>
+        <p>
+          In your existing planner project, keep new signups off. Open SQL
+          Editor and start a new query. Copy the update below, paste it into the
+          editor and click <b>Run</b>. Check that it succeeds before continuing.
+        </p>
+        <p>
+          This update adds tables, functions and access policies. Your original
+          planner rows and private photos stay in place. Use only
+          <code>registration.sql</code> here. Running the original account setup
+          on this project is unnecessary.
+        </p>
+        <button id="copy">Copy database update</button>
+        <a href="PROJECT_DASHBOARD/sql/new" target="_blank" rel="noreferrer"
+          >Open SQL Editor</a
+        >
+        <div id="status" role="status"></div>
+        <details>
+          <summary>Review registration.sql</summary>
+          <textarea
+            id="sql"
+            aria-label="Registration SQL"
+            readonly
+            spellcheck="false"
+          >
+REGISTRATION_QUERY</textarea>
+        </details>
+      </section>
+      <section>
+        <h2>2. Connect your email sender</h2>
+        <p>
+          In
+          <a
+            href="PROJECT_DASHBOARD/auth/users"
+            target="_blank"
+            rel="noreferrer"
+            >Authentication</a
+          >, open Emails and find SMTP Settings. Enable custom SMTP and enter
+          your provider’s verified sender address, sender name, host, port,
+          username and password. Save them privately in Supabase.
+        </p>
+        <p>
+          Supabase’s default sender only reaches project team members. A
+          <a
+            href="https://supabase.com/docs/guides/auth/auth-smtp"
+            target="_blank"
+            rel="noreferrer"
+            >custom sender</a
+          >
+          lets new users receive confirmation and password links. Review any
+          provider charges before signing up.
+        </p>
+      </section>
+      <section>
+        <h2>3. Check where the links open</h2>
+        <p>
+          In Authentication → URL Configuration set Site URL to
+          <code>https://celli-life-planner.netlify.app/</code>. Include this
+          exact address in Redirect URLs. For a local test you can also add
+          <code>http://127.0.0.1:5173/</code>. Remove the local entry after
+          testing.
+        </p>
+        <p>
+          Under Sign In / Providers, turn on email sign-in and
+          <b>Confirm email</b>. Keep anonymous sign-in off. Leave
+          <b>Allow new users to sign up</b> off until the reviewed sign-in page
+          is deployed. Keep the email templates set to use confirmation links.
+        </p>
+      </section>
+      <section>
+        <h2>4. Open signups after release approval</h2>
+        <p>
+          Deploy the approved branch with the existing public Supabase settings
+          in Netlify. Check that the site shows Sign in and Register. If it says
+          Local demo, check the build settings before entering private data.
+        </p>
+        <p>
+          Enable <b>Allow new users to sign up</b> and save. Use two separate
+          browsers and test addresses you control. Register, confirm both emails
+          and check that each planner starts empty. Test the password link too.
+        </p>
+      </section>
+      <section>
+        <h2>5. Test a pair before sharing the site</h2>
+        <p>
+          Choose <b>Invite partner</b> and enter the second email. Give them the
+          registration link yourself. They sign in with the invited address,
+          open <b>Invitations</b> and choose <b>Accept</b>. Invitations last
+          seven days.
+        </p>
+        <p>
+          Confirm that only items entered in Us appear for both people. Check
+          updates in each direction and compare print previews. Check each
+          account against a second pair using the README privacy tests. To pause
+          new registrations, turn off <b>Allow new users to sign up</b>.
+          Existing sign-ins continue to work.
+        </p>
+      </section>
+    </main>
+    <script>
+      document.getElementById("copy").addEventListener("click", async () => {
+        const sql = document.getElementById("sql"),
+          status = document.getElementById("status");
+        try {
+          await navigator.clipboard.writeText(sql.value);
+          status.textContent = "Copied. Paste into a new query in SQL Editor.";
+        } catch {
+          sql.closest("details").open = true;
+          sql.focus();
+          sql.select();
+          status.textContent =
+            "The SQL is selected. Press Ctrl+C on Windows or Command+C on Mac.";
+        }
+      });
+    </script>
+  </body>
+</html>
