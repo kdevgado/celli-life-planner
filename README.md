@@ -112,6 +112,14 @@ Use this path for a fresh project. Follow the [manual account guide](#manual-acc
 6. Restart Vite with `npm run dev`. Open the sign-in screen, choose **Use a setup code**, enter your address and code, and set a personal password of at least 12 characters. Use separate browser profiles. After the [code check](https://supabase.com/docs/reference/javascript/auth-verifyotp), the app saves your password and signs you in normally. From then on, sign in with email and password on each device. A confirmed account that needs a password reset requires administrator recovery.
 7. Check both accounts with the [acceptance checks](#two-account-acceptance-checks). For the reviewed Netlify release, set only the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from `.env.local` in the site's production build environment, then deploy the approved branch. Rebuild the native apps using [phone step sync](#phone-step-sync). The setup command does not deploy or send invitations.
 
+### Resume a paused setup
+
+Keep the setup files on the same computer. Check the saved stage with `npm run setup:accounts -- --check`. If it reports `checking`, the database has already been set up. The two test accounts still need to pass verification before the script links your accounts.
+
+Run `npm run setup:accounts` again from this project in a private VS Code terminal. Paste your valid Supabase token only into the hidden prompt. The command checks the saved project and resumes there. Leave the existing project and `.env.planner-setup.local` in place. Do not run the SQL again. If the command reports unexpected users, stop and check the project's Authentication user list before resuming. Preserve any real accounts.
+
+The script waits for the Postgres subscription and retries a missed notification once. If the check still fails, keep the final error line private until you have removed any identifiers. Check the Realtime logs and confirm `public.planners` is in the `supabase_realtime` publication. See [Supabase’s guide to missed notifications](https://supabase.com/kb/troubleshooting/realtime-postgres-changes-troubleshooting). Leave row-level security enabled.
+
 ## Manual account setup
 
 First and last names are defined separately in `people.js`. The existing storage IDs `Eliana` and `Elias Valor` are independent of the visible names. Keep those IDs unchanged in the database and album paths.
@@ -188,7 +196,7 @@ Run `npm run build` and `npm test` with cloud variables absent. The main browser
 | `npm run test:goals` | Checklists, dates, progress, filters, print preview, separate spaces and previously saved layouts |
 | `npm run test:scenes` | Scenes, audio, habit editing and history, wellness printing, reduced motion, accessibility and responsive layouts |
 | `npm run test:layout` | Drag controls, keyboard navigation, touch scrolling, audio, visibility and daily lists |
-| `npm run test:setup` | Simulated project setup |
+| `npm run test:setup` | Simulated project setup and recovery, including delayed or missing Realtime notifications using the installed Supabase client |
 | `npm run test:policies` | Disposable database and storage policy checks |
 | `npm run test:phone` | Signed-in interface with simulated Auth, database, Realtime and native steps |
 

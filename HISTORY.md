@@ -115,4 +115,10 @@ The earlier prototype was built in the working tree before any feature commits w
 55. Rebuilt on Node 24 and confirmed that the production HTML and asset names matched the tested build. Verified the habit recording and checked the tracked files and output for private addresses, setup secrets and sample records. The release uses the existing GitHub connection and Netlify build settings. This is still the local demo. Each browser profile has its own data and can access all three planners.
 56. Release checks cover the published commit, unchanged local entries, scene and grid sounds, habit editing, dated goal steps, a personal photo collage and the A4 export. Check both narrow and desktop layouts and keep the shared sheets free of personal entries.
 
+## Supabase setup recovery
+
+57. The free Sydney project reached the `checking` stage, then the shared Realtime test timed out. The original setup wrote a test update as soon as the channel joined. On a newly created project, the database listener can still be starting at that point.
+58. `f09a5cc` requests subscription readiness before the first test write. If a notification is missed, the script checks a fresh update on the same connection. Each direction must receive the matching shared version before real accounts are linked. Kept the saved project and existing access policies.
+59. `b1048e5` added tests using the installed Supabase client with local network responses. The setup recovery and policy tests passed, including missed and unrelated notifications, channel rejection, timeout, retry and cleanup. Cloud activation requires a successful run against the saved project with the token entered privately in VS Code.
+
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
