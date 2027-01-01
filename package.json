@@ -14,6 +14,9 @@
     "test:scenes": "node test-scenes.mjs",
     "test:goals": "node test-goals.mjs",
     "test:layout": "node test-layout.mjs",
+    "preview:emails": "node emails/preview.mjs",
+    "test:emails": "node emails/preview.mjs && node emails/test.mjs",
+    "setup:emails": "node emails/setup.mjs",
     "setup:registration": "node registration-guide.mjs",
     "setup:accounts": "node setup-accounts.mjs",
     "test:setup": "node test-setup.mjs && node test-realtime-setup.mjs"

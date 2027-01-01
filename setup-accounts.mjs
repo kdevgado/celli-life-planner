@@ -65,7 +65,7 @@ function publicConfig(url, key) {
     { flag: "wx", mode: 0o600 },
   );
 }
-async function hiddenToken() {
+export async function hiddenToken() {
   if (process.env.SUPABASE_ACCESS_TOKEN)
     return process.env.SUPABASE_ACCESS_TOKEN;
   check(
