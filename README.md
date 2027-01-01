@@ -4,6 +4,8 @@
 
 Eliana Grace and Elias Valor share Us. The app uses Eliana and Elias for everyday labels and greetings, EG and EV for initials, and both full names on the cover and footers. Each personal planner has its own calendar, vision board, journal and tasks. To share an item intentionally, create it in Us. The planner starts blank and uses the device's local date. Outside 2027 it opens on 4 January 2027.
 
+For a new member, see [Register and invite a partner](#register-and-invite-a-partner). For this computer's existing cloud project, use [Enable registration on the linked project](#enable-registration-on-the-linked-project).
+
 ## Local review
 
 Use Node 24 and Chrome. From the project folder in VS Code run
@@ -100,6 +102,51 @@ Choose All sheets, a group or one numbered sheet. Blank copy temporarily hides a
 
 The base workbook uses 13 sheets at 297 × 210 mm. Six months fit on each memory page. The earliest memory from each month is shown first, with additional memories printed on extra sheets. Long fields marked “+ notes” also appear in full on A4 continuation sheets. Original sheet numbers stay consistent when printing individual pages. Only Us data is used. Private journals and balance ratings are excluded.
 
+## Register and invite a partner
+
+**For Eliana and Elias** use the email and password linked to your original accounts. If you need a password, **Set or reset password** requests a [private email link](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail) once mail delivery is configured. Keep using your original addresses. Creating a different account would start an empty planner. Your existing Us space is already paired.
+
+**For new members** choose **Register**, enter a first name, optional last name, palette, email and a password of at least 12 characters. Open the confirmation link in your inbox. If it opens on another device, return to the planner on your phone and sign in. The first verified sign-in opens your blank personal planner. You can use it without a partner.
+
+1. Choose **Invite partner** at the top and enter your partner’s email. Select **Create invitation**. They will see your first name and email in their planner.
+2. Use **Copy registration link** and share the link privately yourself. Invitations appear inside the app. The app sends no partner email. The link contains no personal address or access token. The invitation expires in seven days. Use **Cancel invitation** to withdraw it or correct the address.
+3. Your partner uses that email to register or sign in. They open **Invitations**, check the sender and choose **Accept** or **Decline**. The link alone cannot accept a request. A new Us space appears for both people after acceptance. Return to the tab, refresh invitations or wait up to 30 seconds.
+4. Add anything you both want to see in Us. Each person’s personal planner remains separate. Both partners can edit and print the shared contents. Accepting a partner ends other pending invitations for those accounts. This version supports one active partner per person and has no self-service separation or partner replacement.
+
+## Enable registration on the linked project
+
+Public signup is a separate release step. The current production site and project settings stay unchanged when you build this branch. **Keep the original database. Skip the fresh project and code-based setup sections below.**
+
+1. Run `npm run setup:registration` on the computer with `.env.local`. Open the generated `review/registration-setup.html` in your browser. It includes project links and a button to copy the SQL. This command works offline, uses the public project reference and makes no cloud changes. No new management token is required.
+2. In the existing project's **SQL Editor**, run [registration.sql](registration.sql) in full. It expects the original `members`, `planners`, `albums` and policies to be in place. The migration is repeatable and keeps earlier accounts and records. Do not run `setup.sql` or `npm run setup:accounts` on the linked project for this update.
+3. In **Authentication** configure a [custom SMTP sender](https://supabase.com/docs/guides/auth/auth-smtp) for confirmation and password emails. Supabase's default service only sends to addresses belonging to the project team. Use a verified sender and enter SMTP credentials only in the dashboard. In the signup and recovery templates keep the default confirmation link. No password, OTP, management key or SMTP credential belongs in chat, Git or Vite.
+4. In [URL Configuration](https://supabase.com/docs/guides/auth/redirect-urls), use `https://celli-life-planner.netlify.app/` as the Site URL and allow that exact redirect. For local testing on a test project allow `http://127.0.0.1:5173/` and use that exact address. Remove temporary redirects when done. Native builds send email links to the production website. Set the public `VITE_PLANNER_ORIGIN` before a native build to use another reviewed HTTPS origin.
+5. In [Authentication settings](https://supabase.com/docs/guides/auth/general-configuration) enable email/password and **Confirm email**. Keep anonymous sign-in off. Disabling email confirmation would let people claim other addresses. Review signup and email rate limits. Use disposable accounts on a test project for the checks below before opening production.
+6. After approval, deploy with the two public Supabase build variables in [Netlify release](#netlify-release). Confirm the landing page offers **Sign in** and **Register**. Enable **Allow new users to sign up** and repeat the checks with test accounts before sharing the link. To pause new registrations, turn that setting off. This preserves existing logins and records.
+
+### Member privacy checks
+
+Run `npm run test:registration`. It uses local PostgreSQL via PGlite and Chrome sessions with simulated Supabase Auth, REST and email delivery. It exercises the real database functions and access policies. For a hosted test, use two new pairs of test addresses in separate browser profiles with sample information.
+
+- Check that an unverified address cannot open a planner. Confirm each email and test password recovery. Open a solo planner and verify there is no Us switch or shared print option. Try an invitation before the recipient registers, a cancellation and a decline. Accept from the intended verified account.
+- Make a private task, vision photo and journal marker per account. Add distinct shared goals, tasks and memories in each pair. Check changes in both directions with a second browser open on the same space. Verify that updates arrive promptly before the 15-second fallback and that personal and shared printouts stay separate.
+- Check the actual [row policies](https://supabase.com/docs/guides/database/postgres/row-level-security) independently in SQL Editor. Run this transaction once per test UUID. Expect only one account row, its personal planner and, after acceptance, its own shared planner. Only its own two album prefixes should appear. The final update must return zero rows.
+
+```sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','TEST_USER_UUID',true);
+select personal_space,shared_space from public.planner_accounts;
+select space from public.planners;
+select distinct (storage.foldername(name))[1] from storage.objects where bucket_id='albums';
+update public.planners set version=version+1
+  where space in ('Eliana','Elias Valor','Us','OTHER_PAIR_SPACE','PARTNER_PERSONAL_SPACE')
+  returning space;
+rollback;
+```
+
+- Replace the last two sample space names with the actual IDs of the other test pair and the partner’s personal row. Use only test data. With each user's signed-in Storage client, confirm download, upload and delete are blocked outside the caller's own folders. Check both original accounts still see only their own planner and original Us. Never use a service key for these checks.
+
 ## Set up a new free Supabase project
 
 Use this path for a fresh project. Follow the [manual account guide](#manual-account-setup) for an existing setup. Creating a cloud account starts a separate blank planner. Your browser demo stays on its original browser and address. No local notes or photos are automatically copied.
@@ -109,7 +156,7 @@ Use this path for a fresh project. Follow the [manual account guide](#manual-acc
 3. In a private VS Code terminal run `npm run setup:accounts -- --check` to validate local input. Then run `npm run setup:accounts` and paste a short-lived [Supabase personal access token](https://supabase.com/dashboard/account/tokens) into the hidden prompt. The token authorises the [Management API](https://supabase.com/docs/reference/api/introduction). Keep it out of chat, shell command arguments, Git and Netlify. Revoke it when done. The command generates a random database password without saving it. Use the project dashboard to reset the database password if direct database access is needed.
 4. The command creates Our Life 2027, disables public signup and anonymous login, runs the schema with temporary accounts and verifies RLS, private and shared storage, and shared Realtime updates in both directions. It attempts to remove the test accounts and files even after a failed check. The real addresses are linked only after verification. It writes public app settings to `.env.local`. An existing configuration is preserved. A local progress record in `.env.planner-setup.local` lets the command resume on this computer. If interrupted during user creation or cleanup, check the project for temporary accounts before resuming. Never replace the project reference with a different existing database.
 5. The terminal displays a separate one-time [invite code](https://supabase.com/docs/reference/javascript/auth-admin-generatelink) for each unactivated account. No email is sent. Give each code privately to the intended owner after confirming who they are. Clear the terminal. Codes are configured to expire after one hour. Repeat the command on that computer for a fresh code if needed. Confirmed accounts are skipped.
-6. Restart Vite with `npm run dev`. Open the sign-in screen, choose **Use a setup code**, enter your address and code, and set a personal password of at least 12 characters. Use separate browser profiles. After the [code check](https://supabase.com/docs/reference/javascript/auth-verifyotp), the app saves your password and signs you in normally. From then on, sign in with email and password on each device. A confirmed account that needs a password reset requires administrator recovery.
+6. Restart Vite with `npm run dev`. For an original owner with a private code, open the local site with `/#setup` appended to the origin, enter your address and code, and set a personal password of at least 12 characters. Use separate browser profiles. After the [code check](https://supabase.com/docs/reference/javascript/auth-verifyotp), the app saves your password and signs you in normally. From then on, sign in with email and password on each device. Use **Set or reset password** once email delivery is configured.
 7. Check both accounts with the [acceptance checks](#two-account-acceptance-checks). For the reviewed Netlify release, set only the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from `.env.local` in the site's production build environment, then deploy the approved branch. Rebuild the native apps using [phone step sync](#phone-step-sync). The setup command does not deploy or send invitations.
 
 ### Resume a paused setup
@@ -195,7 +242,7 @@ Check the total against the phone and a second signed-in browser. Deny permissio
 
 ## Build and release
 
-Run `npm run build` and `npm test` with cloud variables absent. The main browser test launches an isolated Chrome profile against dist via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release.
+Run `npm run build` with your intended settings and `npm test`. Demo tests build separate local copies with cloud configuration disabled under `review/`, leaving the configured `dist/` intact. The main browser test launches an isolated Chrome profile via Vite preview, creates temporary records, runs axe checks and writes screenshots and PDFs under ignored review/. Repeat on real phones and iPad Safari before release.
 
 | Command | What it checks |
 | --- | --- |
@@ -203,6 +250,7 @@ Run `npm run build` and `npm test` with cloud variables absent. The main browser
 | `npm run test:scenes` | Scenes, audio, habit editing and history, wellness printing, reduced motion, accessibility and responsive layouts |
 | `npm run test:layout` | Drag controls, keyboard navigation, touch scrolling, audio, visibility and daily lists |
 | `npm run test:setup` | Simulated project setup and recovery, including delayed or missing Realtime notifications using the installed Supabase client |
+| `npm run test:registration` | Registration, confirmed email callbacks, recovery, invitations, multiple couples, private albums and prints |
 | `npm run test:policies` | Disposable database and storage policy checks |
 | `npm run test:phone` | Signed-in interface with simulated Auth, database, Realtime and native steps |
 
@@ -210,6 +258,7 @@ The phone test builds a separate copy under review/. It cannot verify a live pro
 
 ### Where to customise the planner
 
+- `Login.jsx` and `login.css` control registration, sign-in and recovery. `Directory.jsx` maps accounts and partner seats to names. `Partners.jsx` handles invitations. `registration.sql` enforces access to planners and album folders.
 - Shared styles live in `style.css`. Personal theme variables and layouts live in `personal.css`. See `interactions.css` for focus, habit and task animations.
 - `Overview.jsx` and `overview.css` control block placement and visibility. The layout sounds use `layoutSounds.js` and `public/layout-pops.wav`.
 - `Goals.jsx` and `goals.css` define goal cards. `Scenes.jsx` and `scenes.css` handle scene controls and markers. `scenery.js` draws the illustrations.
