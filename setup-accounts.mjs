@@ -391,7 +391,7 @@ async function run() {
   );
   if (codes.length) {
     console.log(
-      "Private one-time codes, valid for one hour. Give each code only to its owner. No emails sent.",
+      "Private one-time codes, valid for one hour. Give each code only to its owner. No emails sent. Keep these lines out of chat and screenshots.",
     );
     for (const member of codes) console.log(member.name, member.code);
   }

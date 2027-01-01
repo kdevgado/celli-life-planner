@@ -87,7 +87,7 @@ try {
       return {
         data: {
           ...(await add(email)).data,
-          properties: { email_otp: "00000000" },
+          properties: { email_otp: String(invited).padStart(8, "0") },
         },
       };
     },
@@ -134,16 +134,36 @@ try {
     codes.map((x) => x.name),
     ["Eliana", "Elias"],
   );
-  assert.equal((await rows()).length, 2);
+  const linked = await rows();
+  assert.equal(linked.length, 2);
+  // A new invitation must preserve the membership and skip confirmed users.
+  const replacements = await provision(localApi, addresses, options);
+  assert.equal(invited, 4);
+  assert.equal(replacements.length, 2);
+  for (const [index, member] of replacements.entries()) {
+    assert.equal(member.name, codes[index].name);
+    assert.notEqual(member.code, codes[index].code);
+  }
+  assert.deepEqual(await rows(), linked);
+  await sql("update auth.users set email_confirmed_at=now() where email=$1", [
+    addresses[0],
+  ]);
+  const pending = await provision(localApi, addresses, options);
+  assert.deepEqual(
+    pending.map((x) => x.name),
+    ["Elias"],
+  );
+  assert.equal(invited, 5);
+  assert.deepEqual(await rows(), linked);
   await db.exec("update auth.users set email_confirmed_at=now()");
   assert.deepEqual(await provision(localApi, addresses, options), []);
-  assert.equal(invited, 2);
+  assert.equal(invited, 5);
   await assert.rejects(
     provision(localApi, [...addresses].reverse(), options),
     /differs/,
   );
   console.log(
-    "Local setup tests passed. Free plan, region, existing project, safe retry, member links and no activation on failed checks.",
+    "Local setup tests passed. Free plan, region, existing project, safe retry, private invitation renewal, member links and no activation on failed checks.",
   );
 } finally {
   await db.close();

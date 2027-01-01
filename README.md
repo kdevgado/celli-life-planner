@@ -120,6 +120,12 @@ Run `npm run setup:accounts` again from this project in a private VS Code termin
 
 The script waits for the Postgres subscription and retries a missed notification once. If the check still fails, keep the final error line private until you have removed any identifiers. Check the Realtime logs and confirm `public.planners` is in the `supabase_realtime` publication. See [Supabase’s guide to missed notifications](https://supabase.com/kb/troubleshooting/realtime-postgres-changes-troubleshooting). Leave row-level security enabled.
 
+### Replace a setup code
+
+If an invitation code appears in a chat or screenshot, run `npm run setup:accounts` again on the same computer with a valid temporary token in the hidden prompt. The linked project keeps both memberships. Supabase generates a fresh invitation for each pending account. Give only the newest code to its owner privately. After setup, clear the terminal and revoke the temporary management token in [Supabase account settings](https://supabase.com/dashboard/account/tokens).
+
+The command skips activated accounts. If someone has already confirmed an account unexpectedly, pause and check Authentication in the Supabase dashboard before adding personal information. Do not send codes, passwords or terminal screenshots for troubleshooting.
+
 ## Manual account setup
 
 First and last names are defined separately in `people.js`. The existing storage IDs `Eliana` and `Elias Valor` are independent of the visible names. Keep those IDs unchanged in the database and album paths.
