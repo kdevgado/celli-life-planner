@@ -119,10 +119,27 @@ Building locally leaves the production site and Supabase settings unchanged. Pub
 
 1. Run `npm run setup:registration` on the computer with `.env.local`. Open the generated `review/registration-setup.html` in your browser. It includes project links and a button to copy the SQL. This command works offline, uses the public project reference and makes no cloud changes. No new management token is required.
 2. In the existing project's **SQL Editor**, run [registration.sql](registration.sql) in full. It expects the original `members`, `planners`, `albums` and policies to be in place. The migration is repeatable and keeps earlier accounts and records. Do not run `setup.sql` or `npm run setup:accounts` on the linked project for this update.
-3. In **Authentication** configure a [custom SMTP sender](https://supabase.com/docs/guides/auth/auth-smtp) for confirmation and password emails. Supabase's default service only sends to addresses belonging to the project team. Use a verified sender and enter SMTP credentials only in the dashboard. In the signup and recovery templates keep the default confirmation link. No password, OTP, management key or SMTP credential belongs in chat, Git or Vite.
+3. In **Authentication** configure a [custom SMTP sender](https://supabase.com/docs/guides/auth/auth-smtp) for confirmation and password emails. Supabase's default service only sends to addresses belonging to the project team. Use a verified sender and enter SMTP credentials only in the dashboard. Use the [planner account emails](#planner-account-emails) for the sender name, signup and recovery designs. Keep the Supabase confirmation link. No password, OTP, management key or SMTP credential belongs in chat, Git or Vite.
 4. In [URL Configuration](https://supabase.com/docs/guides/auth/redirect-urls), use `https://celli-life-planner.netlify.app/` as the Site URL and allow that exact redirect. For local testing on a test project allow `http://127.0.0.1:5173/` and use that exact address. Remove temporary redirects when done. Native builds send email links to the production website. Set the public `VITE_PLANNER_ORIGIN` before a native build to use another reviewed HTTPS origin.
 5. In [Authentication settings](https://supabase.com/docs/guides/auth/general-configuration) enable email/password and **Confirm email**. Keep anonymous sign-in off. Disabling email confirmation would let people claim other addresses. Review signup and email rate limits. Use disposable accounts on a test project for the checks below before opening production.
 6. After approval, deploy with the two public Supabase build variables in [Netlify release](#netlify-release). Confirm the landing page offers **Sign in** and **Register**. Enable **Allow new users to sign up** and repeat the checks with test accounts before sharing the link. To pause new registrations, turn that setting off. This preserves existing logins and records.
+
+### Planner account emails
+
+The sender name is **Our Life Planner**. Your current SMTP email address stays visible to recipients. Supabase supplies the private link in each [email template](https://supabase.com/docs/guides/auth/auth-email-templates). This update affects signup confirmation and password setup or recovery. Partner invitations remain in-app. No Netlify deployment is needed.
+
+**Apply through the dashboard without an access token**
+
+1. Run `npm run preview:emails` and open `review/planner-emails.html` in your browser. The page has previews, copy buttons and links to your project. Its example buttons cannot sign anyone in.
+2. Open [SMTP settings](https://supabase.com/dashboard/project/_/auth/smtp). Paste **Our Life Planner** into **Sender name** and save. Keep the sender address and SMTP credentials unchanged.
+3. In [Email Templates](https://supabase.com/dashboard/project/_/auth/templates), select **Confirm signup**. Copy the matching subject and HTML from the preview page. Paste the HTML into the source editor, replacing the entire old template, and save. Repeat for **Reset password**. Confirm each button has the exact `{{ .ConfirmationURL }}` placeholder. If reverting, paste back your previous subjects and HTML.
+4. After saving, use test inboxes you control to check delivery, the sender line, both links and mobile rendering. Some mail clients show a solid colour instead of the decorative hills. Link tracking can interfere with one-use links, so keep tracking off for these emails.
+
+**Apply through the private VS Code terminal**
+
+On the original linked computer, `npm run setup:emails -- --check` validates the local project match offline. To apply through the [Supabase Management API](https://supabase.com/docs/reference/api/v1-update-auth-service-config), run `npm run setup:emails` and enter a short-lived [personal access token](https://supabase.com/dashboard/account/tokens) at the hidden prompt. Revoke it when finished. Keep credentials out of chat and Git.
+
+The command saves a backup of the five previous presentation fields under ignored `review/email-appearance-before-*.json`, changes only those fields and reads them back for verification. It preserves existing SMTP credentials, signup settings and other templates. No account is created or email sent. Running the command again with the same settings skips the update. To edit either design later, change `emails/templates.mjs`, rerun `npm run test:emails`, then use one of the two methods above.
 
 ### Member privacy checks
 
@@ -250,6 +267,7 @@ Run `npm run build` with your intended settings and `npm test`. Demo tests build
 | `npm run test:scenes` | Scenes, audio, habit editing and history, wellness printing, reduced motion, accessibility and responsive layouts |
 | `npm run test:layout` | Drag controls, keyboard navigation, touch scrolling, audio, visibility and daily lists |
 | `npm run test:setup` | Simulated project setup and recovery, including delayed or missing Realtime notifications using the installed Supabase client |
+| `npm run test:emails` | Offline previews, secure link placeholders, mobile rendering, accessibility, copy actions and simulated email configuration |
 | `npm run test:registration` | Registration, confirmed email callbacks, recovery, invitations, multiple couples, private albums and prints |
 | `npm run test:policies` | Disposable database and storage policy checks |
 | `npm run test:phone` | Signed-in interface with simulated Auth, database, Realtime and native steps |

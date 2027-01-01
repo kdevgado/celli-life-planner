@@ -143,4 +143,12 @@ The earlier prototype was built in the working tree before any feature commits w
 
 73. Fast-forwarded and pushed `main` to `01e8302`. Netlify production deploy `6b37049b0626813f05bc53db` matched the reviewed build and public settings. Checked the live sign-in, registration and recovery screens at 320, 390, 820 and 1440 pixels. The registration accessibility scan reported no violations. No forms were submitted. The hosted badge overlapped the privacy reminder at small widths, so the existing mobile clearance rule now covers the account screen too.
 
+74. Confirmed production deploy `6b37052b046304d0163d037f` served `d0cd776` and used the linked public settings. The badge cleared all three account screens at 320, 390 and 430 pixels. Login, registration and recovery navigation also passed at 820 and 1440 pixels.
+
+## Account email design
+
+75. Started `feature/planner-emails` from the deployed branch. `8f2bfcb` prepared the sender name Our Life Planner, new subject lines, and blush and teal emails with one private confirmation link each. Generated the offline preview, direct dashboard links and copy buttons.
+76. `c8a3f15` added an optional terminal command to back up and apply just those five presentation fields. Browser tests verified the preview, the copied templates, action links, layout and accessibility. Simulated management requests checked field scope, idempotence, project matching and error handling. Original setup tests also passed.
+77. Documented dashboard and terminal activation. The existing sender address and SMTP credentials stay in place. The local setup check matched the linked project. No live Supabase configuration update, external email or Netlify deployment was performed for this design change.
+
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
