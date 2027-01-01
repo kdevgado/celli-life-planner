@@ -193,8 +193,8 @@ try {
       assert.deepEqual(issues, []);
       await p.screenshot({ path: "review/sign-in.png", fullPage: true });
       await p.setViewportSize({ width: 320, height: 810 });
-      await button("Use a setup code").click();
-      await p.screenshot({ path: "review/activate.png", fullPage: true });
+      await button("Register").click();
+      await p.screenshot({ path: "review/registration.png", fullPage: true });
       assert(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -205,7 +205,9 @@ try {
     }
     await p.getByLabel("Email", { exact: true }).fill("person@example.test");
     if (platform === "ios") {
-      await button("Use a setup code").click();
+      await p.goto(server.resolvedUrls.local[0] + "#setup");
+      await p.reload();
+      await p.getByLabel("Email", { exact: true }).fill("person@example.test");
       await p.getByLabel("Setup code", { exact: true }).fill("00000000");
       await p.getByLabel("New password", { exact: true }).fill(randomUUID());
       await button("Set password and sign in").click();

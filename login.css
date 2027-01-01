@@ -6,10 +6,19 @@
   max-width: none;
   width: 100%;
   padding: 22px 14px;
-  background:
-    linear-gradient(120deg, #fff5f8b8, #ffffffb8 56%, #e8fbffac),
-    url("./hills.svg") bottom center/100% auto no-repeat,
-    #fcf6f5;
+  position: relative;
+  background: linear-gradient(120deg, #fff5f8, #fffcfb 56%, #eefcff);
+  isolation: isolate;
+}
+.account-screen::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: min(42vh, max(260px, 36vw));
+  background: url("./hills.svg") bottom center/cover no-repeat;
+  mask-image: linear-gradient(transparent, #000 54%);
+  opacity: 0.32;
+  z-index: -1;
 }
 .login-card {
   background: #fffc;
@@ -94,4 +103,122 @@
   border-top: 1px solid var(--line);
   padding-top: 17px;
   margin-top: 16px;
+}
+.login-names,
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.login-card .login-names label:not(.line) {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  line-height: 22px;
+  gap: 4px;
+}
+.login-names small {
+  font-weight: 400;
+}
+.palettes {
+  margin-top: 12px;
+}
+.palettes button {
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  border-radius: 16px;
+  padding: 9px 4px;
+}
+.palettes button[aria-pressed="true"] {
+  border-color: var(--wine);
+  box-shadow: 0 0 0 1px var(--wine);
+}
+.swatch {
+  flex-shrink: 0;
+  height: 19px;
+  width: 19px;
+  background: linear-gradient(125deg, #f7b8c9 55%, #fff 55% 65%, #bc8a38 65%);
+  border-radius: 50%;
+}
+.swatch.cyan {
+  background: linear-gradient(125deg, #64d3e2 55%, #fff 55% 65%, #bc8a38 65%);
+}
+.login-card form > button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.login-card input,
+.login-card fieldset {
+  min-width: 0;
+}
+@media (max-width: 410px) {
+  .login-names {
+    grid-template-columns: 1fr;
+  }
+  .palettes button {
+    flex-direction: column;
+  }
+}
+.partner-panel {
+  overflow-wrap: anywhere;
+}
+.partner-panel h2 {
+  margin: 12px 0;
+}
+.partner-panel p,
+.partner-panel small {
+  line-height: 1.55;
+  display: block;
+  margin: 10px 0 14px;
+}
+.partner-panel form {
+  margin-top: 18px;
+}
+.partner-panel input {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+}
+.partner-seal {
+  display: grid;
+  place-items: center;
+  color: var(--wine);
+  background: var(--paper);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.partner-request {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 14px 0;
+}
+.partner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.partner-refresh {
+  margin: 14px 0 0;
+}
+.partner-panel [role="status"] {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.bar .switch button span {
+  max-width: min(200px, 26vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar small,
+#greeting,
+.hero h1,
+aside > small {
+  overflow-wrap: anywhere;
 }
