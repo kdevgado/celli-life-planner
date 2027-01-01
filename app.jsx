@@ -112,8 +112,13 @@ function App() {
   useEffect(() => {
     if (!cloud) return;
     let sub,
+      recoveryFor,
       activeUser,
       generation = 0;
+    const callback = new URLSearchParams(window.location.hash.slice(1));
+    const recovering =
+      callback.get("type") === "recovery" && callback.has("access_token");
+    const expired = callback.has("error_code");
     connect()
       .then((client) => {
         setDb(client);
@@ -127,6 +132,22 @@ function App() {
             status(s ? "Opening your planner…" : "");
           }
           if (!s) {
+            recoveryFor = null;
+            status(
+              expired && event === "INITIAL_SESSION"
+                ? "This email link has expired or is invalid. Request a fresh link."
+                : "",
+            );
+            return;
+          }
+          if (
+            event === "PASSWORD_RECOVERY" ||
+            (event === "INITIAL_SESSION" && recovering)
+          )
+            recoveryFor = s.user.id;
+          if (event === "USER_UPDATED") recoveryFor = null;
+          if (recoveryFor === s.user.id) {
+            setUser({ id: s.user.id, recoveryEmail: s.user.email });
             status("");
             return;
           }
@@ -155,7 +176,14 @@ function App() {
       sub?.unsubscribe();
     };
   }, []);
-  if (!user) return <Login {...{ db, msg, status }} />;
+  if (!user || user.recoveryEmail)
+    return (
+      <Login
+        key={user?.id ?? "login"}
+        recoveryEmail={user?.recoveryEmail}
+        {...{ db, msg, status }}
+      />
+    );
   return (
     <DirectoryProvider key={user.id ?? "demo"} db={db} user={user}>
       <Planner db={db} user={user.name} accountId={user.id} />

@@ -4,17 +4,50 @@ import { connect } from "./data";
 import "./login.css";
 import { publicLink } from "./links";
 
-export default function Login({ db, msg, status }) {
+const screens = {
+  "sign-in": ["Welcome back", "Sign in to your personal planner."],
+  setup: [
+    "Set your password",
+    "Use the private setup code for your email. Choose a password only you know.",
+  ],
+  register: [
+    "Start your planner",
+    "Create your own private planner. You can invite a partner whenever you’re ready.",
+  ],
+  sent: [
+    "Check your inbox",
+    "For a new account, follow the confirmation link in your email. Already registered? Sign in with your existing password.",
+  ],
+  forgot: [
+    "Set or reset a password",
+    "Enter your account email. We’ll send a private link to choose a password.",
+  ],
+  requested: [
+    "Check your inbox",
+    "If you have an account, open the password link in your email. You can close this tab.",
+  ],
+  reset: [
+    "Choose a password",
+    "Save a new password for your account to open your planner.",
+  ],
+};
+export default function Login({ db, msg, status, recoveryEmail }) {
   const [mode, choose] = useState(() =>
-    window.location.hash === "#setup"
-      ? "setup"
-      : window.location.hash === "#register"
-        ? "register"
-        : "sign-in",
+    recoveryEmail
+      ? "reset"
+      : window.location.hash === "#setup"
+        ? "setup"
+        : window.location.hash === "#register"
+          ? "register"
+          : "sign-in",
   );
   const invited = mode === "setup",
     registering = mode === "register",
-    sent = mode === "sent";
+    requesting = mode === "forgot",
+    resetting = mode === "reset",
+    newPassword = invited || registering || resetting,
+    sent = mode === "sent" || mode === "requested";
+  const [title, description] = screens[mode];
   const [theme, setTheme] = useState("blush");
   function page(next) {
     choose(next);
@@ -45,6 +78,29 @@ export default function Login({ db, msg, status }) {
     );
     wait(true);
     try {
+      if (requesting) {
+        status("Requesting a password link…");
+        const { error } = await db.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: publicLink(),
+        });
+        if (error && error.status === 429)
+          status("Wait a few minutes before requesting another link.");
+        else if (
+          error &&
+          (error.status >= 500 || error.code === "email_address_invalid")
+        )
+          status(
+            "We couldn’t send this link. Check your email address or contact the planner owner.",
+          );
+        else page("requested");
+        return;
+      }
+      if (resetting) {
+        status("Saving your new password…");
+        const { error } = await db.auth.updateUser({ password });
+        if (error) status(error.message);
+        return;
+      }
       if (registering) {
         if (!first.trim()) {
           status("Enter your first name.");
@@ -142,24 +198,8 @@ export default function Login({ db, msg, status }) {
         <div className="login-mark">
           <Leaf /> Our Life <span>2027</span>
         </div>
-        <h1>
-          {sent
-            ? "Check your inbox"
-            : registering
-              ? "Start your planner"
-              : invited
-                ? "Set your password"
-                : "Welcome back"}
-        </h1>
-        <p>
-          {sent
-            ? "For a new account, follow the confirmation link in your email. Already registered? Sign in with your existing password."
-            : registering
-              ? "Create your own private planner. You can invite a partner whenever you’re ready."
-              : invited
-                ? "Use the private setup code for your email. Choose a password only you know."
-                : "Sign in to your personal planner."}
-        </p>
+        <h1>{title}</h1>
+        <p>{description}</p>
         {sent ? (
           <button className="primary" onClick={() => page("sign-in")}>
             Back to sign in <ArrowRight />
@@ -216,7 +256,8 @@ export default function Login({ db, msg, status }) {
                   required
                   type="email"
                   name="email"
-                  readOnly={verified}
+                  defaultValue={recoveryEmail}
+                  readOnly={verified || resetting}
                 />
               </label>
               {invited && !verified && (
@@ -232,55 +273,75 @@ export default function Login({ db, msg, status }) {
                   />
                 </label>
               )}
-              <label htmlFor="planner-password">
-                {invited ? "New password" : "Password"}
-              </label>
-              <div className="password-field">
-                <input
-                  id="planner-password"
-                  key={mode}
-                  autoComplete={
-                    invited || registering ? "new-password" : "current-password"
-                  }
-                  required
-                  type={visible ? "text" : "password"}
-                  name="password"
-                  minLength={invited || registering ? 12 : undefined}
-                />
-                <button
-                  type="button"
-                  onClick={() => reveal(!visible)}
-                  aria-label={visible ? "Hide password" : "Show password"}
-                >
-                  {visible ? <EyeOff /> : <Eye />}
-                </button>
-              </div>
-              {(invited || registering) && (
-                <small>Use at least 12 characters.</small>
+              {!requesting && (
+                <>
+                  <label htmlFor="planner-password">
+                    {invited || resetting ? "New password" : "Password"}
+                  </label>
+                  <div className="password-field">
+                    <input
+                      id="planner-password"
+                      key={mode}
+                      autoComplete={
+                        newPassword ? "new-password" : "current-password"
+                      }
+                      required
+                      type={visible ? "text" : "password"}
+                      name="password"
+                      minLength={newPassword ? 12 : undefined}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => reveal(!visible)}
+                      aria-label={visible ? "Hide password" : "Show password"}
+                    >
+                      {visible ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                  {newPassword && <small>Use at least 12 characters.</small>}
+                </>
               )}
               <button className="primary">
-                {registering
-                  ? "Create account"
-                  : invited
-                    ? "Set password and sign in"
-                    : "Sign in"}
+                {requesting
+                  ? "Send password link"
+                  : resetting
+                    ? "Save password"
+                    : registering
+                      ? "Create account"
+                      : invited
+                        ? "Set password and sign in"
+                        : "Sign in"}
                 <ArrowRight />
               </button>
             </fieldset>
             <div role="status">{msg}</div>
-            <button
-              disabled={!db || busy}
-              type="button"
-              onClick={async () => {
-                await forget();
-                reveal(false);
-                page(mode === "sign-in" ? "register" : "sign-in");
-              }}
-            >
-              {invited || registering ? "Back to sign in" : "Register"}
-            </button>
-            {db && msg.startsWith("Account unavailable") && (
-              <button type="button" onClick={() => db.auth.signOut()}>
+            {mode === "sign-in" && (
+              <button
+                type="button"
+                disabled={!db || busy}
+                onClick={() => page("forgot")}
+              >
+                Set or reset password
+              </button>
+            )}
+            {!resetting && (
+              <button
+                disabled={!db || busy}
+                type="button"
+                onClick={async () => {
+                  await forget();
+                  reveal(false);
+                  page(mode === "sign-in" ? "register" : "sign-in");
+                }}
+              >
+                {mode === "sign-in" ? "Register" : "Back to sign in"}
+              </button>
+            )}
+            {db && (resetting || msg.startsWith("Account unavailable")) && (
+              <button
+                type="button"
+                onClick={() => db.auth.signOut({ scope: "local" })}
+              >
                 Sign out
               </button>
             )}

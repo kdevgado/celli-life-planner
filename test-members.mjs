@@ -60,6 +60,18 @@ async function member(i, first, theme, width) {
     address = email(i),
     password = randomUUID(),
     token = randomUUID();
+  const replacement = randomUUID();
+  async function follow(type) {
+    const hash = new URLSearchParams({
+      access_token: token,
+      refresh_token: randomUUID(),
+      token_type: "bearer",
+      expires_in: "3600",
+      type,
+    });
+    await page.goto("about:blank");
+    await page.goto(base + "#" + hash);
+  }
   await page.route(origin + "/**", async (r) => {
     try {
       const req = r.request(),
@@ -98,8 +110,17 @@ async function member(i, first, theme, width) {
           user: { id, email: address },
         });
       }
+      if (path === "/auth/v1/recover") {
+        assert.equal(body.email, address);
+        assert.equal(url.searchParams.get("redirect_to"), base);
+        return json({});
+      }
       if (path === "/auth/v1/logout") return r.fulfill({ status: 204 });
       assert.equal(req.headers().authorization, "Bearer " + token);
+      if (path === "/auth/v1/user") {
+        if (req.method() === "PUT") assert.equal(body.password, replacement);
+        return json({ id, email: address });
+      }
       const result = await db.transaction(async (tx) => {
         await tx.exec("set local role authenticated");
         await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [
@@ -177,10 +198,22 @@ async function member(i, first, theme, width) {
   await db.query("update auth.users set email_confirmed_at=now() where id=$1", [
     id,
   ]);
-  await click(page, "Back to sign in");
-  await fill(page, "Email", address);
-  await fill(page, "Password", password);
-  await click(page, "Sign in");
+  if (i === 9) await follow("signup");
+  else {
+    await click(page, "Back to sign in");
+    await fill(page, "Email", address);
+    await fill(page, "Password", password);
+    await click(page, "Sign in");
+    await click(page, "Sign out");
+    await click(page, "Set or reset password");
+    await fill(page, "Email", address);
+    await click(page, "Send password link");
+    await page.getByRole("heading", { name: "Check your inbox" }).waitFor();
+    await follow("recovery");
+    await fill(page, "New password", replacement);
+    assert.equal(await button(page, first).count(), 0);
+    await click(page, "Save password");
+  }
   await button(page, first).waitFor();
   await page.locator(".personal." + theme).waitFor();
   assert.equal(await button(page, "Us").count(), 0);

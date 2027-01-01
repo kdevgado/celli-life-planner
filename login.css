@@ -117,7 +117,9 @@
   line-height: 22px;
   gap: 4px;
 }
-.login-names small {
+.login-card .login-names small {
+  display: inline;
+  font-size: 12px;
   font-weight: 400;
 }
 .palettes {
