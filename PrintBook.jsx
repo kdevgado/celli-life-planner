@@ -1,16 +1,13 @@
 import { activeHabits } from "./Habits";
 import { CollagePage, collagePages } from "./Collage";
-import { eliana, elias, firstName } from "./people";
+import { useDirectory } from "./Directory";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Camera, Printer, Check } from "lucide-react";
 import {
   monthNames,
   vision,
-  team,
   ordinary,
   future,
-  repair,
-  reflection,
   yearEnd,
   rituals,
   pct,
@@ -60,6 +57,9 @@ const eventLine = (x) =>
     .join(" · ");
 
 function Sheet({ profile, page, title, tab, hint, children, layout }) {
+  const {
+    people: [personA, personB],
+  } = useDirectory();
   return (
     <div className="sheet-slot">
       <section
@@ -75,7 +75,7 @@ function Sheet({ profile, page, title, tab, hint, children, layout }) {
               <b>
                 {profile
                   ? profile.initials
-                  : eliana.initials + " & " + elias.initials}
+                  : personA.initials + " & " + personB.initials}
                   /  2027
               </b>
               {(profile ? personalTabs : tabs).map((t) => (
@@ -101,9 +101,9 @@ function Sheet({ profile, page, title, tab, hint, children, layout }) {
               <b>
                 {profile
                   ? profile.fullName + "  /  2027 personal planner"
-                  : eliana.fullName +
+                  : personA.fullName +
                     " & " +
-                    elias.fullName +
+                    personB.fullName +
                     "  /  2027 relationship master plan"}
               </b>
               <b>{two(page)}</b>
@@ -214,7 +214,23 @@ function MemoryBox({ entry, month, picture }) {
   );
 }
 
-function Workbook({ data, day, monday, db, Photo, filter, blank }) {
+function Workbook({
+  data,
+  day,
+  monday,
+  db,
+  Photo,
+  filter,
+  blank,
+  storageSpace,
+}) {
+  const {
+    people: [personA, personB],
+    firstName,
+    team,
+    repair,
+    reflection,
+  } = useDirectory();
   const { plan, goals, tasks, photos, notes } = data;
   const month = monthOf(day),
     stamp = day.slice(0, 7),
@@ -238,7 +254,7 @@ function Workbook({ data, day, monday, db, Photo, filter, blank }) {
     return (
       <div className="photo-window">
         {item?.path ? (
-          <Photo key={item.path} item={item} space="Us" db={db} />
+          <Photo key={item.path} item={item} space={storageSpace} db={db} />
         ) : (
           <>
             <Camera />
@@ -294,7 +310,7 @@ function Workbook({ data, day, monday, db, Photo, filter, blank }) {
                 master plan
               </h2>
               <em>
-                {eliana.fullName} &amp; {elias.fullName}
+                {personA.fullName} &amp; {personB.fullName}
               </em>
               <p>
                 Rooted in God. Growing in friendship.

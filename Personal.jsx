@@ -15,7 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { canConnect, sourceFor, localDay, readPhone } from "./phone";
-import { firstName } from "./people";
+import { useDirectory } from "./Directory";
 import { CollagePage, collagePages } from "./Collage";
 import { upload, removePhoto } from "./data";
 
@@ -349,7 +349,9 @@ export function Steps({ space, d, commit, db, busy, accountId }) {
       ) : (
         <small className="step-help">
           <Smartphone />
-          {provider} sync needs the signed-in {phone} app.{" "}
+          {space === "Personal"
+            ? "Sync from the signed-in iPhone or Android app."
+            : provider + " sync needs the signed-in " + phone + " app."}{" "}
           {db
             ? "Synced totals will appear here."
             : "Demo entries stay in this browser."}
@@ -433,6 +435,7 @@ export function VisionBoard({
   edit,
   Photo,
 }) {
+  const { firstName } = useDirectory();
   const [progress, report] = useState("");
   const files = useRef(null);
   const settings = d.board || {};

@@ -53,7 +53,7 @@ export async function read(db, space, account) {
     }
     row ??= { body: blank(), version: 0 };
   }
-  updateLabels(row.body);
+  if (account !== "Personal") updateLabels(row.body);
   return { ...row, storageSpace };
 }
 export async function save(db, space, body, version) {

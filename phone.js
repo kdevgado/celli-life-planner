@@ -1,7 +1,8 @@
 import { Capacitor } from "@capacitor/core";
 import { eliana } from "./people.js";
 export function sourceFor(space) {
-  return space === eliana.id
+  return space === eliana.id ||
+    (space === "Personal" && Capacitor.getPlatform() === "ios")
     ? { platform: "ios", provider: "Apple Health", phone: "iPhone" }
     : { platform: "android", provider: "Health Connect", phone: "Android" };
 }

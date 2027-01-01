@@ -12,7 +12,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { firstName } from "./people";
+import { useDirectory } from "./Directory";
 import { pct } from "./workbook";
 import "./goals.css";
 
@@ -91,6 +91,7 @@ export function GoalFields({ goal, actions, update, categories, position }) {
 }
 
 function GoalCard({ goal: g, position, day, shared, replace, edit }) {
+  const { firstName } = useDirectory();
   const field = useRef(null);
   const [burst, celebrate] = useState(null);
   const done = g.actions.filter((a) => a.done).length;

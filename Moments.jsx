@@ -1,4 +1,4 @@
-import { eliana, elias } from "./people";
+import { useDirectory } from "./Directory";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -114,6 +114,9 @@ function Dawn() {
   );
 }
 export function Welcome({ dismiss }) {
+  const {
+    people: [one, two],
+  } = useDirectory();
   const ref = useRef(null);
   useEffect(() => {
     const node = ref.current;
@@ -156,7 +159,13 @@ export function Welcome({ dismiss }) {
         </svg>
         <div className="salute">Welcome home</div>
         <div id="greeting">
-          {eliana.firstName} <em>&amp;</em> {elias.firstName}
+          {one.firstName}
+          {two && (
+            <>
+              {" "}
+              <em>&amp;</em> {two.firstName}
+            </>
+          )}
         </div>
         <div className="imprint">
           Our life <span>✦</span> 2027

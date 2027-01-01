@@ -1,11 +1,13 @@
 // Storage IDs stay fixed even when a person's display name changes.
-function profile(id, firstName, lastName) {
+export function profile(id, firstName, lastName) {
   return {
     id,
     firstName,
     lastName,
-    fullName: firstName + " " + lastName,
-    initials: firstName[0] + lastName[0],
+    fullName: [firstName, lastName].filter(Boolean).join(" "),
+    initials: (
+      Array.from(firstName)[0] + (Array.from(lastName)[0] ?? "")
+    ).toUpperCase(),
   };
 }
 

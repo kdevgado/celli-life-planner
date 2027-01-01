@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Mood, Steps, Progress, VisionBoard } from "./Personal";
 import Login from "./Login";
+import Partners from "./Partners";
+import { DirectoryProvider, useDirectory, resolveAccount } from "./Directory";
 import Goals, { GoalFields } from "./Goals";
 import Weather from "./Weather";
 import { OverviewGrid, overviewLayout } from "./Overview";
@@ -61,11 +63,8 @@ import "@fontsource/cormorant-garamond/latin-400.css";
 import "./style.css";
 import { Welcome, Connection, DateIdeas, Balance, Highlights } from "./Moments";
 import {
-  exercises,
   rituals,
   pictures,
-  monthPrompts,
-  promptLabel,
   monthNames as months,
   pct as rate,
 } from "./workbook";
@@ -74,8 +73,7 @@ import "./personal.css";
 import { Scenery, SceneEditor } from "./Scenes";
 import "./scenes.css";
 import "./interactions.css";
-import { partner, accountKey, profiles, firstName, eliana } from "./people";
-const spaces = [eliana.id, partner, "Us"];
+import { partner, accountKey, eliana } from "./people";
 
 const iso = (d) =>
   [
@@ -113,11 +111,16 @@ function App() {
     [msg, status] = useState(cloud ? "Connecting…" : "");
   useEffect(() => {
     if (!cloud) return;
-    let sub, activeUser;
+    let sub,
+      activeUser,
+      generation = 0;
     connect()
       .then((client) => {
         setDb(client);
         sub = client.auth.onAuthStateChange((event, s) => {
+          if (s && activeUser === s.user.id && event === "TOKEN_REFRESHED")
+            return;
+          const started = ++generation;
           if (activeUser !== s?.user.id) {
             activeUser = s?.user.id;
             setUser(null);
@@ -129,38 +132,34 @@ function App() {
           }
 
           setTimeout(async () => {
-            const { data, error } = await client
-              .from("members")
-              .select("name")
-              .eq("id", s.user.id)
-              .single();
-            if (activeUser !== s.user.id) return;
-            if (error) {
-              setUser(null);
-              status("Account not linked. Check the members table.");
-              return;
-            }
-            if (
-              (await client.auth.getSession()).data.session?.user.id ===
-              s.user.id
-            ) {
-              setUser({ name: data.name, id: s.user.id });
+            try {
+              const account = await resolveAccount(client, s.user.id);
+              if (started !== generation || activeUser !== account.id) return;
+              setUser(account);
               status("");
+            } catch (e) {
+              if (started !== generation) return;
+              setUser(null);
+              status(
+                e?.code === "PGRST202"
+                  ? "Account unavailable. Registration hasn’t been enabled on this planner yet."
+                  : "Account unavailable. Confirm your email, then sign in again. If this continues, check your connection.",
+              );
             }
           }, 0);
         }).data.subscription;
       })
       .catch((e) => status(e.message));
-    return () => sub?.unsubscribe();
+    return () => {
+      generation++;
+      sub?.unsubscribe();
+    };
   }, []);
   if (!user) return <Login {...{ db, msg, status }} />;
   return (
-    <Planner
-      key={user.id ?? "demo"}
-      db={db}
-      user={user.name}
-      accountId={user.id}
-    />
+    <DirectoryProvider key={user.id ?? "demo"} db={db} user={user}>
+      <Planner db={db} user={user.name} accountId={user.id} />
+    </DirectoryProvider>
   );
 }
 function Photo({ db, item, space, captioned = false }) {
@@ -351,8 +350,16 @@ function Popup({ close, children }) {
   );
 }
 function Planner({ user: account, db, accountId }) {
+  const { member, profiles, firstName, exercises, monthPrompts, promptLabel } =
+    useDirectory();
   const user = accountKey(account);
   const demo = user === "demo";
+  const solo = member && !member.shared;
+  const spaces = demo
+    ? [eliana.id, partner, "Us"]
+    : solo
+      ? [user]
+      : [user, "Us"];
   const [space, switchTo] = useState(demo ? eliana.id : user),
     [page, go] = useState("Overview"),
     [day, pick] = useState(current),
@@ -368,6 +375,8 @@ function Planner({ user: account, db, accountId }) {
     [refresh, retry] = useState(0);
   const dismissWelcome = useCallback(() => setWelcome(false), []);
   const shared = space === "Us",
+    databaseSpace = member ? (shared ? member.shared : member.personal) : space,
+    cool = !shared && (member ? member.theme === "cyan" : space === partner),
     home = page === "Overview",
     month = date(day).getMonth(),
     week = range(7).map((i) => shift(day, i - ((date(day).getDay() + 6) % 7)));
@@ -414,7 +423,7 @@ function Planner({ user: account, db, accountId }) {
     let live = true;
     async function sync() {
       try {
-        const next = await read(db, space, account);
+        const next = await read(db, databaseSpace, account);
         if (live) {
           load((previous) =>
             !previous || previous.version < next.version ? next : previous,
@@ -435,7 +444,7 @@ function Planner({ user: account, db, accountId }) {
       clearInterval(interval);
       window.removeEventListener("focus", sync);
     };
-  }, [space, db, account, busy, modal, refresh]);
+  }, [databaseSpace, db, account, busy, modal, refresh]);
   function navigate(p, s = space) {
     if (busy) return;
     if (s !== space) {
@@ -1375,13 +1384,7 @@ function Planner({ user: account, db, accountId }) {
   );
   return (
     <div
-      className={
-        shared
-          ? "shared"
-          : space === partner
-            ? "personal cyan"
-            : "personal blush"
-      }
+      className={shared ? "shared" : cool ? "personal cyan" : "personal blush"}
     >
       {welcome && <Welcome dismiss={dismissWelcome} />}
       <aside hidden={editingLayout} className={menu ? "show" : ""}>
@@ -1413,7 +1416,7 @@ function Planner({ user: account, db, accountId }) {
             <Sunrise />
             Replay welcome
           </button>
-          {!shared && (
+          {!shared && !solo && (
             <button onClick={() => navigate("Print / Export", "Us")}>
               <Printer />
               Print shared plan
@@ -1439,23 +1442,34 @@ function Planner({ user: account, db, accountId }) {
             <Menu />
           </button>
           <div className="switch">
-            {spaces
-              .filter((s) => demo || s === user || s === "Us")
-              .map((s) => (
-                <button
-                  key={s}
-                  title={profiles[s]?.fullName}
-                  aria-pressed={s === space}
-                  onClick={() => navigate("Overview", s)}
-                >
-                  {s === "Us" ? (
-                    <Heart />
-                  ) : (
-                    <i aria-hidden="true">{profiles[s].initials}</i>
-                  )}
-                  {firstName(s)}
-                </button>
-              ))}
+            {spaces.map((s) => (
+              <button
+                key={s}
+                title={profiles[s]?.fullName}
+                aria-pressed={s === space}
+                onClick={() => navigate("Overview", s)}
+              >
+                {s === "Us" ? (
+                  <Heart />
+                ) : (
+                  <i aria-hidden="true">{profiles[s].initials}</i>
+                )}
+                <span>{firstName(s)}</span>
+              </button>
+            ))}
+            {solo && (
+              <button
+                onClick={() => open({ type: "partners" })}
+                disabled={busy || editingLayout}
+              >
+                <Heart />
+                {member.incoming.length
+                  ? "Invitations (" + member.incoming.length + ")"
+                  : member.outgoing
+                    ? "Pending invite"
+                    : "Invite partner"}
+              </button>
+            )}
           </div>
           <small role="status">
             {busy
@@ -1471,7 +1485,7 @@ function Planner({ user: account, db, accountId }) {
             <Scenery
               key={space}
               saved={d.scenery}
-              cool={space === partner}
+              cool={cool}
               owner={firstName(space)}
               {...{ shared, markers }}
               paused={!!modal || welcome}
@@ -1542,7 +1556,14 @@ function Planner({ user: account, db, accountId }) {
         </fieldset>
         {modal && !editingLayout && (
           <Popup close={() => !busy && open(null)}>
-            {modal.type === "habits" ? (
+            {modal.type === "partners" ? (
+              <Partners
+                onOpen={() => {
+                  open(null);
+                  navigate("Overview", "Us");
+                }}
+              />
+            ) : modal.type === "habits" ? (
               <HabitEditor
                 saved={d.habits}
                 {...{ busy, msg }}
@@ -1551,7 +1572,7 @@ function Planner({ user: account, db, accountId }) {
             ) : modal.type === "scene" ? (
               <SceneEditor
                 saved={d.scenery}
-                cool={space === partner}
+                cool={cool}
                 {...{ shared, msg, busy }}
                 save={(scenery) => commit({ scenery })}
               />
@@ -1602,6 +1623,7 @@ function Editor({
   review,
   msg,
 }) {
+  const { people, firstName, promptLabel } = useDirectory();
   const { type, item: x = {} } = modal;
   const [actions, update] = useState(x.actions || [{ title: "", done: false }]);
   const fields =
@@ -1746,11 +1768,13 @@ function Editor({
               <label>
                 Owner
                 <select name="owner" defaultValue={x.owner}>
-                  {["Together", eliana.id, partner].map((s) => (
-                    <option key={s} value={s}>
-                      {firstName(s)}
-                    </option>
-                  ))}
+                  {["Together", ...people.map((person) => person.id)].map(
+                    (s) => (
+                      <option key={s} value={s}>
+                        {firstName(s)}
+                      </option>
+                    ),
+                  )}
                 </select>
               </label>
             )}
