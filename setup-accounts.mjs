@@ -359,7 +359,11 @@ async function run() {
       "Existing .env.local preserved. Check your current setup first.",
     );
   const api = management(await hiddenToken());
-  if (!state.PLANNER_REF) {
+  if (state.PLANNER_REF) {
+    console.log(
+      "Resuming the existing Our Life 2027 project. No new project will be created.",
+    );
+  } else {
     const project = await newFreeProject(api, env(inputPath).OUR_LIFE_ORG);
     check(
       /^[a-z]{20}$/.test(project.ref),
@@ -378,7 +382,8 @@ async function run() {
     remember: (phase) => writeState(start.PLANNER_REF, phase),
     ready: projectReady,
     makeClient: client,
-    validate: verifyNewProject,
+    validate: (url, key, users) =>
+      verifyNewProject(url, key, users, console.log),
     writePublic: publicConfig,
   });
   console.log(

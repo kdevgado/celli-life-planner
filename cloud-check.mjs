@@ -58,68 +58,144 @@ async function probeStorage(a, b, key) {
   }
 }
 
-async function receiveUpdate(listener, writer) {
-  let notify, done;
-  const update = new Promise((resolve) => {
-    notify = resolve;
-  });
-  const ready = new Promise((resolve) => {
-    done = resolve;
-  });
-  const channel = listener
-    .channel("check-" + randomUUID())
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "planners",
-        filter: "space=eq.Us",
-      },
-      ({ new: row }) => notify(row.version),
-    )
-    .subscribe((state) => {
-      if (state === "SUBSCRIBED") done();
-    });
+async function signalled(promise, ms) {
   let timeout;
   try {
-    await Promise.race([
-      new Promise((_, reject) => {
-        timeout = setTimeout(
-          () =>
-            reject(new Error("Timed out checking shared Realtime delivery.")),
-          30000,
-        );
+    return await Promise.race([
+      promise.then(() => true),
+      new Promise((resolve) => {
+        timeout = setTimeout(() => resolve(false), ms);
       }),
-      (async () => {
-        await ready;
-        const row = await result(
-          writer.from("planners").select("version").eq("space", "Us").single(),
-          "Reading shared version",
-        );
-        const version = row.version + 1;
-        await result(
-          writer
-            .from("planners")
-            .update({ version })
-            .eq("space", "Us")
-            .eq("version", row.version)
-            .select("version")
-            .single(),
-          "Updating shared version",
-        );
-        check((await update) === version, "Shared update was not delivered.");
-      })(),
     ]);
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+// A regular channel can join before Postgres is listening. Ask Realtime to
+// hold SUBSCRIBED until it has registered this specific change subscription.
+export async function receiveUpdate(
+  listener,
+  writer,
+  { joinMs = 28000, deliveryMs = 8000, report = () => {} } = {},
+) {
+  const channel = listener.channel("check-" + randomUUID(), {
+    config: { postgres_changes_options: { wait: true, timeout: 15000 } },
+  });
+  const ready = Promise.withResolvers();
+  let expected, receipt, problem;
+  function stop(reason) {
+    // Never print raw error payloads, request details or session credentials.
+    problem ??= new Error(reason);
+    ready.resolve();
+    receipt?.resolve();
+  }
+  try {
+    channel
+      .on("system", {}, (event) => {
+        if (event.extension === "postgres_changes" && event.status === "error")
+          stop(
+            "Realtime could not register Postgres changes. Check the planners publication in Supabase.",
+          );
+      })
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "planners",
+          filter: "space=eq.Us",
+        },
+        ({ new: row }) => {
+          if (row?.space === "Us" && Number(row.version) === expected)
+            receipt?.resolve();
+        },
+      )
+      .subscribe((state, error) => {
+        if (state === "SUBSCRIBED") ready.resolve();
+        else if (/RealtimeDisabledForConfiguration/.test(error?.message))
+          stop(
+            "Realtime is disabled for the subscription. Check the planners publication in Supabase.",
+          );
+        else if (
+          state === "TIMED_OUT" ||
+          /PostgresChangesSubscribeTimeout/.test(error?.message)
+        )
+          stop(
+            "Realtime timed out starting Postgres changes. Let the project finish starting, then resume setup.",
+          );
+        else if (state === "CLOSED" || state === "CHANNEL_ERROR")
+          stop(
+            "Realtime channel failed (" +
+              state +
+              "). Check the project's Realtime logs and WebSocket connection.",
+          );
+      });
+    check(
+      await signalled(ready.promise, joinMs),
+      "Timed out connecting to Realtime before the shared test write.",
+    );
+    if (problem) throw problem;
+
+    // An event may be missed on a new project. Keep the same listener and
+    // test a fresh, version-guarded UPDATE. REST success alone never passes.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const row = await result(
+        writer
+          .from("planners")
+          .select("version")
+          .eq("space", "Us")
+          .abortSignal(AbortSignal.timeout(15000))
+          .single(),
+        "Reading shared version",
+      );
+      if (problem) throw problem;
+      expected = Number(row.version) + 1;
+      check(
+        Number.isSafeInteger(expected),
+        "Unexpected shared planner version.",
+      );
+      receipt = Promise.withResolvers();
+      const written = await result(
+        writer
+          .from("planners")
+          .update({ version: expected })
+          .eq("space", "Us")
+          .eq("version", row.version)
+          .select("version")
+          .abortSignal(AbortSignal.timeout(15000))
+          .single(),
+        "Updating shared version",
+      );
+      check(
+        Number(written.version) === expected,
+        "Unexpected version after the shared test write.",
+      );
+      const received = await signalled(receipt.promise, deliveryMs);
+      if (problem) throw problem;
+      if (received) return;
+      if (!attempt)
+        report(
+          "Shared change not received yet. Retrying on the same connection…",
+        );
+    }
+    throw new Error(
+      "Shared writes succeeded but Realtime did not deliver either update. Check the planners publication and Realtime logs in Supabase.",
+    );
+  } finally {
     await listener.removeChannel(channel);
   }
 }
 
-export async function verifyNewProject(url, publishable, accounts) {
+export async function verifyNewProject(
+  url,
+  publishable,
+  accounts,
+  report = () => {},
+) {
   const clients = accounts.map(() => client(url, publishable));
   try {
+    report("Checking private planner access with two temporary accounts…");
     for (const [i, db] of clients.entries()) {
       const { email, password } = accounts[i];
       await result(
@@ -156,11 +232,16 @@ export async function verifyNewProject(url, publishable, accounts) {
       );
     }
     for (const [i, db] of clients.entries()) {
+      report(
+        "Checking album permissions and shared updates (" + (i + 1) + " of 2)…",
+      );
       await probeStorage(db, clients[1 - i], profiles[i].id);
-      await receiveUpdate(db, clients[1 - i]);
+      await receiveUpdate(db, clients[1 - i], { report });
     }
   } finally {
-    for (const db of clients)
+    for (const db of clients) {
+      await db.realtime.disconnect();
       await db.auth.signOut({ scope: "local" }).catch(() => {});
+    }
   }
 }
