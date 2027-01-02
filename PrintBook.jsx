@@ -1,7 +1,8 @@
 import { activeHabits } from "./Habits";
-import { CollagePage, collagePages } from "./Collage";
+import { VisionSheet, boardPages } from "./Collage";
+import { usePaperScale } from "./usePaperScale";
 import { useDirectory } from "./Directory";
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import { Camera, Printer, Check } from "lucide-react";
 import {
   monthNames,
@@ -82,7 +83,7 @@ function Sheet({ profile, page, title, tab, hint, children, layout }) {
                 <span
                   key={t}
                   className={
-                    t === (tab === "Vision collage" ? "Vision" : tab)
+                    t === (tab === "Vision worksheet" ? "Vision" : tab)
                       ? "here"
                       : ""
                   }
@@ -906,31 +907,25 @@ function PersonalBook({
       </Box>
     </>,
   );
-  if (filter === "Vision collage") {
-    const pages = collagePages(photos, data.board?.arrangement);
-    if (!pages.length) pages.push([]);
-    pages.forEach((entries, page) =>
-      sheet(
-        "Vision collage",
-        "My vision board",
-        profile.fullName + "  /  2027",
-        "individual-collage",
-        entries.length ? (
-          <CollagePage
-            entries={entries}
-            page={page}
+  if (photos.length && filter !== "Vision worksheet") {
+    const pages = boardPages(data);
+    pages.forEach((entries, page) => {
+      const number = sections.length + 1;
+      sections.push(
+        filter === "All" || filter === "Vision" ? (
+          <VisionSheet
+            key={number}
             owner={profile.firstName}
-            {...{ data, storageSpace, db, Photo }}
+            total={pages.length}
+            {...{ number, page, entries, data, storageSpace, db, Photo }}
           />
-        ) : (
-          <Box className="sheet-wide" title="Add photos or drawings here" />
-        ),
-      ),
-    );
+        ) : null,
+      );
+    });
   } else
     for (let offset = 0; offset < Math.max(1, photos.length); offset += 6) {
       sheet(
-        "Vision",
+        filter === "Vision worksheet" ? filter : "Vision",
         "My vision board",
         profile.fullName + "  /  2027",
         "individual-vision",
@@ -1142,27 +1137,15 @@ export default function PrintBook({
   db,
   profile,
   storageSpace,
+  initialSection = "All",
 }) {
   const Book = profile ? PersonalBook : Workbook;
-  const [filter, choose] = useState("All"),
+  const [filter, choose] = useState(initialSection),
     [blank, setBlank] = useState(false),
     [extra, setExtra] = useState([]),
     [count, setCount] = useState(0),
     [pending, wait] = useState(false);
-  const root = useRef(null);
-  useLayoutEffect(() => {
-    const el = root.current;
-    function resize() {
-      el.style.setProperty(
-        "--scale",
-        el.clientWidth / el.querySelector(".sheet").offsetWidth,
-      );
-    }
-    const observer = new ResizeObserver(resize);
-    resize();
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const root = usePaperScale();
   useLayoutEffect(() => {
     const el = root.current;
     let live = true;
@@ -1193,7 +1176,7 @@ export default function PrintBook({
         Array.from(el.querySelectorAll("img"), (img) => img.decode()),
       );
       if (
-        (el.querySelector(".photo-window small, .clipping small") ||
+        (el.querySelector(".photo-window small, .vision-tile small") ||
           results.some((r) => r.status === "rejected")) &&
         !confirm("Some photos are unavailable. Print without those images?")
       )
@@ -1218,12 +1201,20 @@ export default function PrintBook({
             </option>
             {!profile &&
               Object.keys(groups).map((s) => <option key={s}>{s}</option>)}
-            {profile && <option value="Vision collage">Vision collage</option>}
+            {profile && (
+              <option value="Vision worksheet">Vision worksheet</option>
+            )}
             <optgroup label="Individual sheets">
               {profile
                 ? personalTabs.map((tab) => (
                     <option key={tab} value={tab}>
-                      {tab === "Journal" ? "Private journal only" : tab}
+                      {tab === "Journal"
+                        ? "Private journal only"
+                        : tab === "Vision" && data.photos.length
+                          ? data.board?.layout === "squares"
+                            ? "Vision gallery"
+                            : "Vision collage"
+                          : tab}
                     </option>
                   ))
                 : index.map(([label], i) => (

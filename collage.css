@@ -1,13 +1,46 @@
 /* Cut paper, tinted tape and a fabric backing. Size the whole composition
    from its own width, including on a fixed-size landscape print sheet. */
-.mosaic.collage {
-  display: grid;
-  gap: 14px;
-  margin-top: 16px;
-}
-.collage > small {
+.vision-tip {
+  margin-top: 12px;
   color: var(--muted);
   text-align: center;
+}
+.board-zoom {
+  display: none;
+}
+@media screen {
+  .board-viewport {
+    margin-top: 16px;
+    overflow: auto;
+  }
+  .mosaic .sheet-slot {
+    aspect-ratio: 273/175;
+    margin-bottom: 0;
+    box-shadow: none;
+  }
+  .mosaic .sheet-slot + .sheet-slot {
+    margin-top: 14px;
+  }
+  /* The title is already in the editing toolbar. Keep the same artwork
+     dimensions as the printable area of the sheet. */
+  .mosaic .sheet.vision-sheet {
+    width: 273mm;
+    height: 175mm;
+    padding: 0;
+    grid-template-rows: 175mm;
+  }
+  .mosaic .board-heading,
+  .mosaic .board-credit {
+    display: none;
+  }
+}
+@media screen and (max-width: 980px) {
+  .board-zoom {
+    display: inline-flex;
+  }
+  .zoom-board .mosaic {
+    min-width: 273mm;
+  }
 }
 .scrapbook {
   position: relative;
@@ -30,6 +63,7 @@
 }
 .scrapbook .clipping {
   --tape: #ffebbdc9;
+  display: block;
   position: absolute;
   padding: 0.48cqw;
   border-radius: 0;
@@ -102,19 +136,19 @@
   object-fit: cover;
   z-index: -1;
 }
-.clip-face[data-frame="whole"] img {
+.vision-sheet :is(.clip-face, .vision-tile)[data-frame="whole"] img {
   object-fit: contain;
 }
-.clip-face[data-frame="top"] img {
+.vision-sheet :is(.clip-face, .vision-tile)[data-frame="top"] img {
   object-position: center top;
 }
-.clip-face[data-frame="bottom"] img {
+.vision-sheet :is(.clip-face, .vision-tile)[data-frame="bottom"] img {
   object-position: center bottom;
 }
-.clip-face[data-frame="left"] img {
+.vision-sheet :is(.clip-face, .vision-tile)[data-frame="left"] img {
   object-position: left center;
 }
-.clip-face[data-frame="right"] img {
+.vision-sheet :is(.clip-face, .vision-tile)[data-frame="right"] img {
   object-position: right center;
 }
 .vision-original img {
@@ -149,8 +183,10 @@
 .clipping[data-caption="hover"] .clip-face span {
   opacity: 0;
 }
-.clipping[data-caption="hover"]:is(:hover, :focus-visible) .clip-face span {
-  opacity: 1;
+@media screen {
+  .clipping[data-caption="hover"]:is(:hover, :focus-visible) .clip-face span {
+    opacity: 1;
+  }
 }
 .scrapbook[data-size="2"] .wish:first-child .clip-face {
   padding-right: 37%;
@@ -214,14 +250,16 @@
   right: 7%;
   transform: rotate(13deg);
 }
-.scrapbook button.clipping:is(:hover, :focus-visible) {
-  box-shadow: 0 0.75cqw 1.7cqw #34221d50;
-  z-index: 2;
-  transform: translateY(-0.45cqw) rotate(0deg) scale(1.025);
-}
-.scrapbook button.clipping:focus-visible {
-  outline-offset: -6px;
-  z-index: 4;
+@media screen {
+  .scrapbook button.clipping:is(:hover, :focus-visible) {
+    box-shadow: 0 0.75cqw 1.7cqw #34221d50;
+    z-index: 2;
+    transform: translateY(-0.45cqw) rotate(0deg) scale(1.025);
+  }
+  .scrapbook button.clipping:focus-visible {
+    outline-offset: -6px;
+    z-index: 4;
+  }
 }
 .collage-title {
   position: absolute;
@@ -406,44 +444,6 @@
   from {
     opacity: 0;
     transform: rotate(4deg) scale(0.9);
-  }
-}
-@media (max-width: 820px) {
-  .mosaic .scrapbook {
-    aspect-ratio: 1.12;
-  }
-}
-@media (max-width: 560px) {
-  .mosaic .scrapbook {
-    aspect-ratio: 0.79;
-    border-width: 3px;
-  }
-  .mosaic .collage-title {
-    width: 50%;
-  }
-  .mosaic .cut-words {
-    font-size: 9cqw;
-  }
-  .mosaic .personal-stamp {
-    font-size: 2.35cqw;
-  }
-  .mosaic .vision-quote {
-    font-size: 3.65cqw;
-  }
-  .mosaic .vision-quote[data-long="true"] {
-    font-size: 2.9cqw;
-  }
-  .mosaic .paper-daisy {
-    right: -8%;
-  }
-  .mosaic .ink-heart {
-    left: 1%;
-  }
-  .mosaic .paper-star {
-    left: -3%;
-  }
-  .scrapbook[data-size="1"] .collage-title {
-    left: 73%;
   }
 }
 @media print {

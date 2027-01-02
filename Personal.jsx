@@ -5,18 +5,15 @@ import {
   Shuffle,
   Plus,
   Smartphone,
-  Sun,
+  Printer,
+  ZoomIn,
+  ZoomOut,
   Footprints,
-  Heart,
-  Flower2,
-  Music,
-  BookOpen,
-  Moon,
   RefreshCw,
 } from "lucide-react";
 import { canConnect, sourceFor, localDay, readPhone } from "./phone";
 import { useDirectory } from "./Directory";
-import { CollagePage, collagePages } from "./Collage";
+import { BoardEditor, boardTitle } from "./Collage";
 import { upload, removePhoto } from "./data";
 
 const moods = ["Low", "Tired", "Okay", "Good", "Great"];
@@ -424,7 +421,6 @@ export function Steps({ space, d, commit, db, busy, accountId }) {
     </div>
   );
 }
-const icons = [Heart, Sun, Flower2, Music, BookOpen, Moon];
 export function VisionBoard({
   d,
   space,
@@ -434,12 +430,15 @@ export function VisionBoard({
   day,
   edit,
   Photo,
+  printBoard,
 }) {
   const { firstName } = useDirectory();
   const [progress, report] = useState("");
   const files = useRef(null);
   const settings = d.board || {};
-  const title = settings.title || firstName(space) + "’s vision board";
+  const [zoom, setZoom] = useState(false);
+  const owner = firstName(space);
+  const title = boardTitle(d, owner);
   const entries = d.photos;
   const collage = settings.layout !== "squares";
   async function add(files) {
@@ -470,13 +469,29 @@ export function VisionBoard({
     );
   }
   return (
-    <section className="vision card full">
+    <section className={"vision card full" + (zoom ? " zoom-board" : "")}>
       <header>
         <div>
           <small>MY 2027 · {entries.filter((x) => x.path).length} PHOTOS</small>
           <h2>{title}</h2>
         </div>
         <div className="board-buttons">
+          {entries.length > 0 && (
+            <>
+              <button onClick={printBoard}>
+                <Printer />
+                Print board
+              </button>
+              <button
+                className="board-zoom"
+                aria-pressed={zoom}
+                onClick={() => setZoom(!zoom)}
+              >
+                {zoom ? <ZoomOut /> : <ZoomIn />}
+                {zoom ? "Fit board" : "Zoom in"}
+              </button>
+            </>
+          )}
           {collage && entries.length > 1 && (
             <button
               onClick={() =>
@@ -566,56 +581,14 @@ export function VisionBoard({
           Select several photos to create your collage.
           <small>Only photos you add to this space are included.</small>
         </button>
-      ) : collage ? (
-        <div className="mosaic collage">
-          {collagePages(entries, settings.arrangement).map((items, i) => (
-            <CollagePage
-              key={i}
-              page={i}
-              entries={items}
-              data={d}
-              owner={firstName(space)}
-              {...{ storageSpace, db, Photo, edit }}
-            />
-          ))}
-          <small>
-            Tap a picture to edit its caption. Find your collage in Print /
-            Export → Vision collage.
-          </small>
-        </div>
       ) : (
-        <div className="mosaic squares">
-          {entries.map((x, i) => {
-            const Icon = icons[i % icons.length];
-            return (
-              <button
-                key={x.id}
-                className="vision-tile"
-                onClick={() => edit("photos", x)}
-              >
-                {x.path ? (
-                  <Photo
-                    captioned
-                    item={x}
-                    space={storageSpace}
-                    db={db}
-                    key={x.path}
-                  />
-                ) : (
-                  <Icon />
-                )}
-                <span>{x.title}</span>
-              </button>
-            );
-          })}
-          <div className="vision-quote">
-            <small>{firstName(space)} · 2027</small>
-            {settings.motto ||
-              d.plan.Identity ||
-              d.plan.Values ||
-              "My year, in pictures"}
-          </div>
-        </div>
+        <>
+          <BoardEditor data={d} {...{ owner, storageSpace, db, Photo, edit }} />
+          <small className="vision-tip">
+            Tap a picture to edit its caption or framing. Print board opens the
+            saved design on A4 landscape sheets.
+          </small>
+        </>
       )}
     </section>
   );

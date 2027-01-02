@@ -469,12 +469,14 @@
   body > :not(#root),
   aside,
   main > *:not(fieldset),
-  main > fieldset > *:not(.paper),
+  main > fieldset > *:not(.paper, .cards:has(.vision-sheet)),
+  .cards:has(.vision-sheet) > :not(.vision),
+  .vision:has(.vision-sheet) > :not(.board-viewport),
   dialog,
   .overlay {
     display: none !important;
   }
-  body:not(:has(.paper))::before {
+  body:not(:has(.paper, .vision-sheet))::before {
     content: "Open Print / Export in Our Life to choose your sheets.";
     display: block;
     margin: 20mm;
@@ -491,6 +493,19 @@
     min-width: 0;
     width: auto;
     box-shadow: none;
+  }
+  /* Browser Print from Vision prints the saved design only. */
+  main .cards:has(.vision-sheet),
+  main .cards .vision.card:has(.vision-sheet) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .vision-sheet .vision-tile:disabled {
+    opacity: 1;
   }
   .sheet-slot {
     position: static;
@@ -538,6 +553,38 @@
 .personal-plan .sheet-body {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(3, 1fr);
+}
+/* A 273 × 175 mm design fits a landscape A4 page without changing its crop. */
+.sheet.vision-sheet {
+  padding: 6mm 12mm;
+  grid-template-rows: 16mm 175mm 6.7mm;
+  grid-template-columns: 273mm;
+  background: white;
+}
+.vision-sheet .sheet-body {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.sheet.vision-sheet .board-heading {
+  align-self: center;
+  margin: 0 0 2mm;
+  color: var(--wine);
+  font-size: 23pt;
+  line-height: 1.02;
+}
+.sheet.vision-sheet .board-heading[data-long="true"] {
+  font-size: 17pt;
+}
+.board-credit {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  color: var(--wine);
+  font:
+    600 9pt/1 "DM Sans",
+    sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 .individual-vision .sheet-body {
   grid-template-rows: 22mm 1fr 1fr;

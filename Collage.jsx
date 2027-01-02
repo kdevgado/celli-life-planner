@@ -1,10 +1,15 @@
 import React from "react";
+import { Heart, Sun, Flower2, Music, BookOpen, Moon } from "lucide-react";
+import { usePaperScale } from "./usePaperScale";
 import "./collage.css";
 
 // Keep every entry, spreading a large import evenly across several spreads
 // so adding an eleventh image never leaves a lonely last page.
-export function collagePages(entries, arrangement = 0) {
-  const count = Math.ceil(entries.length / 10);
+export function boardPages({ photos: entries, board = {} }) {
+  const gallery = board.layout === "squares";
+  const arrangement = gallery ? 0 : board.arrangement || 0;
+  // Gallery pages reserve a twelfth cell for the motto.
+  const count = Math.ceil(entries.length / (gallery ? 11 : 10));
   let ordered = [...entries];
   if (arrangement && ordered.length > 1) {
     // Rotate the lead photo, then interleave the two ends of the gallery.
@@ -144,7 +149,7 @@ function Decorations() {
   );
 }
 
-export function CollagePage({
+function CollagePage({
   entries,
   data,
   owner,
@@ -171,6 +176,8 @@ export function CollagePage({
     >
       {entries.map((item, i) => {
         const [x, y, w, h, angle] = boxes[i];
+        const hoverOnly =
+          item.path && item.imported && board.captions !== "all";
         return (
           <Tile
             key={item.id}
@@ -180,11 +187,7 @@ export function CollagePage({
               "aria-label": item.title,
               title: item.title,
             })}
-            data-caption={
-              item.path && item.imported && board.captions !== "all"
-                ? "hover"
-                : "show"
-            }
+            data-caption={hoverOnly ? "hover" : "show"}
             data-edge={y < 5 && h < 80 ? "top" : "bottom"}
             style={{
               left: x + "%",
@@ -205,7 +208,7 @@ export function CollagePage({
                   key={item.path}
                 />
               )}
-              <span>{item.title}</span>
+              {(!hoverOnly || edit) && <span>{item.title}</span>}
             </div>
           </Tile>
         );
@@ -217,6 +220,132 @@ export function CollagePage({
           <span>{motto}</span>
         </div>
         <Decorations />
+      </div>
+    </div>
+  );
+}
+
+const icons = [Heart, Sun, Flower2, Music, BookOpen, Moon];
+
+function GalleryPage({ entries, data, owner, storageSpace, db, Photo, edit }) {
+  const Tile = edit ? "button" : "div";
+  const motto =
+    data.board?.motto ||
+    data.plan.Identity ||
+    data.plan.Values ||
+    "My year, in pictures";
+  const rows = Math.ceil((entries.length + 1) / 4);
+  const columns = Math.ceil((entries.length + 1) / rows);
+  return (
+    <div
+      className="squares gallery-page"
+      style={{
+        gridTemplateColumns: "repeat(" + columns + ",minmax(0,1fr))",
+        gridTemplateRows: "repeat(" + rows + ",minmax(0,1fr))",
+      }}
+    >
+      <div
+        className="vision-quote"
+        style={{ gridColumn: "span " + (columns * rows - entries.length) }}
+      >
+        <small>{owner} · 2027</small>
+        <span data-long={motto.length > 70}>{motto}</span>
+      </div>
+      {entries.map((item, i) => {
+        const Icon = icons[i % icons.length];
+        return (
+          <Tile
+            key={item.id}
+            className="vision-tile"
+            data-frame={item.frame}
+            {...(edit && {
+              onClick: () => edit("photos", item),
+              title: item.title,
+            })}
+          >
+            {item.path ? (
+              <Photo
+                captioned
+                item={item}
+                space={storageSpace}
+                db={db}
+                key={item.path}
+              />
+            ) : (
+              <Icon />
+            )}
+            <span data-long={item.title.length > 70}>{item.title}</span>
+          </Tile>
+        );
+      })}
+    </div>
+  );
+}
+
+export function boardTitle(data, owner) {
+  return data.board?.title?.trim() || owner + "’s vision board";
+}
+
+// The editor and both printing routes mount this very same sheet. Only
+// editing controls and hover-only filenames are omitted from the PDF.
+export function VisionSheet({
+  entries,
+  data,
+  owner,
+  page,
+  total,
+  number,
+  ...props
+}) {
+  const title = boardTitle(data, owner);
+  const gallery = data.board?.layout === "squares";
+  const Artwork = gallery ? GalleryPage : CollagePage;
+  return (
+    <div className="sheet-slot">
+      <section
+        className={
+          "sheet vision-sheet " +
+          (gallery ? "individual-gallery" : "individual-collage")
+        }
+        data-page={number}
+        aria-label={title + " · " + (page + 1) + " / " + total}
+      >
+        <h2 className="board-heading" data-long={title.length > 32}>
+          {title}
+        </h2>
+        <div className="sheet-body">
+          <Artwork {...{ entries, data, owner, page, ...props }} />
+        </div>
+        <div className="board-credit">
+          <span>{owner} · 2027</span>
+          <span>
+            {page + 1} / {total}
+          </span>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function BoardEditor({ data, ...props }) {
+  const root = usePaperScale();
+  const pages = boardPages(data);
+  return (
+    <div className="board-viewport">
+      <div
+        ref={root}
+        className={
+          "mosaic " + (data.board?.layout === "squares" ? "squares" : "collage")
+        }
+      >
+        {pages.map((entries, page) => (
+          <VisionSheet
+            key={page}
+            {...{ data, entries, page, ...props }}
+            total={pages.length}
+            number={page + 1}
+          />
+        ))}
       </div>
     </div>
   );

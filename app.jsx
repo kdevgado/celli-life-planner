@@ -390,6 +390,7 @@ function Planner({ user: account, db, accountId }) {
       : [user, "Us"];
   const [space, switchTo] = useState(demo ? eliana.id : user),
     [page, go] = useState("Overview"),
+    [printSection, setPrintSection] = useState("All"),
     [day, pick] = useState(current),
     [row, load] = useState(null),
     [modal, open] = useState(null),
@@ -473,7 +474,7 @@ function Planner({ user: account, db, accountId }) {
       window.removeEventListener("focus", sync);
     };
   }, [databaseSpace, db, account, busy, modal, refresh]);
-  function navigate(p, s = space) {
+  function navigate(p, s = space, section = "All") {
     if (busy) return;
     if (s !== space) {
       load(null);
@@ -481,6 +482,7 @@ function Planner({ user: account, db, accountId }) {
       switchTo(s);
       warn("");
     }
+    setPrintSection(section);
     go(p);
     toggle(false);
     window.scrollTo(0, 0);
@@ -1337,6 +1339,7 @@ function Planner({ user: account, db, accountId }) {
     Vision: (
       <>
         <VisionBoard
+          printBoard={() => navigate("Print / Export", space, "Vision")}
           {...{ d, space, storageSpace, db, commit, day, edit, Photo }}
         />
         {balance}
@@ -1567,7 +1570,8 @@ function Planner({ user: account, db, accountId }) {
           )}
           {printing ? (
             <PrintBook
-              key={space}
+              initialSection={printSection}
+              key={space + printSection}
               profile={profiles[space]}
               storageSpace={storageSpace}
               data={d}
