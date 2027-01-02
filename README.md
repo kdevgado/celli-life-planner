@@ -65,7 +65,9 @@ Open Eliana or Elias. In **Overview**, tap the pencil beside the daily habit cou
 1. Open your own **Vision → Add photos**. Select one image or a batch. Use **Add vision** for a captioned photo or a written wish. Only items added to this personal Vision space appear, including earlier uploads. Use JPEG or PNG if your browser cannot read a phone photo.
 2. **Collage** is the default layout. If you previously selected Gallery, open **Personalise board → Layout → Collage → Save board**. Here you can also set the title, words to live by and whether to show file names on the collage. Without a motto it uses your Identity or Values text if available. Check this before sharing a copy.
 3. Tap **Rearrange** to change the composition. The planner remembers the arrangement and leaves the gallery order intact. Tap any photo to change its caption, adjust **Collage framing**, replace it or remove it. Choose **Fit the whole photo** to keep every edge in view.
-4. **Print / Export → Vision collage** prints the scrapbook separately on A4 landscape sheets. Collections larger than ten items spread across additional sheets. The regular **Vision** sheets retain space for writing, with six entries per page.
+4. Choose **Save board**, then **Print board → Print / Save PDF**. The preview uses the same composition as the editor. On a smaller screen, **Zoom in** lets you pan across the board and **Fit board** returns to the full view. Zoom does not change the design or print size.
+5. **Print / Export** includes the saved design in **All except journal**. Choose **Vision collage** or **Vision gallery** for just the board, depending on your layout. The browser’s Print command from a populated Vision page prints only the board. Wait for photos to load before using browser print. The in-app print button waits for the photos and warns if any are unavailable.
+6. Each board page uses the same 273 × 175 mm area on a landscape A4 sheet. The title and page count sit in the margins. Collage fits up to ten items. Gallery fits eleven plus the motto. Imported names visible only on hover stay off the collage printout. **Vision worksheet** is a separate six-item writing layout. Empty boards and blank copies provide space for sketches.
 
 ## Daily gratitude and “I am” affirmations
 
@@ -90,7 +92,7 @@ Eliana and Elias each have their own saved layout. The Us layout applies to both
 
 ## Print an individual planner
 
-Open Eliana or Elias, choose the date, then Print / Export. All except journal creates six base sheets for the day, Monday-based week, Vision, life plan, goals and wellness. The layouts use the owner's colours. Vision adds another sheet for each group of six images or entries. Goals adds one for each group of three. Individual sections and a blank version are available.
+Open Eliana or Elias, choose the date, then Print / Export. All except journal creates six base sheets for the day, Monday-based week, Vision, life plan, goals and wellness. The layouts use the owner's colours. Vision uses one sheet per visible board page. Goals adds one for each group of three. Individual sections and a blank version are available.
 
 Wellness prints up to six active habits per sheet alongside the week's moods and recorded step counts. Only **Private journal only** prints the selected date's journal, mood note, feelings and the weekly review. Check the preview before saving or sharing a file. Use the same landscape settings below for all three planners. Print from a desktop browser for the tested PDF path.
 
@@ -263,6 +265,7 @@ Run `npm run build` with your intended settings and `npm test`. Demo tests build
 
 | Command | What it checks |
 | --- | --- |
+| `npm run test:vision` | Saved collage and gallery geometry, phone zoom, framing, caption visibility, direct printing, standalone and full A4 exports |
 | `npm run test:goals` | Checklists, dates, progress, filters, print preview, separate spaces and previously saved layouts |
 | `npm run test:scenes` | Scenes, audio, habit editing and history, wellness printing, reduced motion, accessibility and responsive layouts |
 | `npm run test:layout` | Drag controls, keyboard navigation, touch scrolling, audio, visibility and daily lists |
@@ -281,7 +284,7 @@ The phone test builds a separate copy under review/. It cannot verify a live pro
 - `Overview.jsx` and `overview.css` control block placement and visibility. The layout sounds use `layoutSounds.js` and `public/layout-pops.wav`.
 - `Goals.jsx` and `goals.css` define goal cards. `Scenes.jsx` and `scenes.css` handle scene controls and markers. `scenery.js` draws the illustrations.
 - `Habits.jsx` and `habits.css` define the editor. `habitSounds.js` plays the effects from `public/habit-drops.wav`. The original three habits retain their numeric log keys. Each added habit has a permanent ID.
-- `Collage.jsx` and `collage.css` share the arrangement and artwork between Vision and the A4 collage.
+- `Collage.jsx` and `collage.css` share the artwork between Vision and A4 export. `usePaperScale.js` scales the editor and print previews without reflowing the design.
 - `DailyReflections.jsx` and `reflections.css` contain the five-line editors and cards. `Moments.jsx` and `moments.css` contain the welcome and dashboard interactions.
 - `Personal.jsx` and `Weather.jsx` contain personal cards. `phone.js` handles step queries and `data.js` manages versioned persistence and refreshes.
 - `PrintBook.jsx` and `paper.css` define print and preview layouts. `workbook.js` shares prompts between the editor and paper sheets.

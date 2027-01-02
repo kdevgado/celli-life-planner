@@ -151,4 +151,10 @@ The earlier prototype was built in the working tree before any feature commits w
 76. `c8a3f15` added an optional terminal command to back up and apply just those five presentation fields. Browser tests verified the preview, the copied templates, action links, layout and accessibility. Simulated management requests checked field scope, idempotence, project matching and error handling. Original setup tests also passed.
 77. Documented dashboard and terminal activation. The existing sender address and SMTP credentials stay in place. The local setup check matched the linked project. No live Supabase configuration update, external email or Netlify deployment was performed for this design change.
 
+## Vision board PDF and approved Netlify update
+
+78. Eliana requested a matching print layout and immediate deployment. Confirmed the production site still served `d0cd776` and created `fix/vision-pdf` after the email setup work. The full planner previously substituted six-photo worksheets and the separate collage used a different aspect ratio.
+79. `462ebff` uses one scaled landscape design in the editor, print preview and exported planner. Added Print board and phone zoom, kept the separate worksheet option and excluded other personal sections when printing directly from Vision.
+80. `6569efd` checked layout geometry in both modes with 11 generated images and one written wish. Rendered the A4 PDFs with Poppler and compared both spreads across direct print, standalone export and the full personal planner. Corrected the gallery icon gap and mobile print margins. Browser, account isolation and PDF tests passed. A clean production build matched the local bundle. The release does not apply the local email templates or change Supabase accounts.
+
 To inspect the history, run `git log --reverse --oneline f2d3e1a..HEAD`. Use `git show --stat 9f23a40` to see the files involved in the visible rename. See the [setup and printing guide](README.md) for local use and release instructions.
