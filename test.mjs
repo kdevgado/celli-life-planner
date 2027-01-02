@@ -586,15 +586,20 @@ try {
   assert.deepEqual(await tileNames(), rearranged);
   await click("Print / Export");
   await p.locator(".paper img").nth(6).waitFor();
-  const eg = await personalPDF("Eliana", 7);
+  const eg = await personalPDF("Eliana", 6);
   assert(
     eg.includes("4321") &&
       eg.includes("Morning walk") &&
-      eg.includes("Dream 7") &&
+      eg.includes("A year to grow") &&
+      eg.includes("Look up") &&
+      !eg.includes("Dream 7") &&
       !/SECRET|EV personal|Elias/.test(eg),
   );
   await audit();
   const section = p.getByLabel("Print section");
+  await section.selectOption("Vision worksheet");
+  await p.locator(".paper img").nth(6).waitFor();
+  assert((await personalPDF("VisionWorksheet", 2)).includes("Dream 7"));
   await section.selectOption("Journal");
   const journal = await personalPDF("Private", 1);
   assert(journal.includes("SECRET JOURNAL") && journal.includes("SECRET MOOD"));

@@ -12,6 +12,7 @@
     "test:registration": "node test-registration.mjs && node test-members.mjs",
     "test:phone": "node test-phone.mjs",
     "test:scenes": "node test-scenes.mjs",
+    "test:vision": "node test-vision-print.mjs",
     "test:goals": "node test-goals.mjs",
     "test:layout": "node test-layout.mjs",
     "preview:emails": "node emails/preview.mjs",
